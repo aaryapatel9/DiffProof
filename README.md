@@ -40,3 +40,10 @@ uv run --locked --extra dev uvicorn app.main:app --host 127.0.0.1 --port 8000
 Open [API docs](http://127.0.0.1:8000/docs) or [health](http://127.0.0.1:8000/api/v1/health).
 No keys are needed. Optional local overrides belong in `backend/.env` using
 [`.env.example`](backend/.env.example) as a template.
+
+[Sample metadata](http://127.0.0.1:8000/api/v1/sample) returns a fixed synthetic
+pull request. Its URL and commit hashes are illustrative. Phase 1 includes
+input validation and provider contracts. Live GitHub fetching, model calls
+and full reports are still planned.
+
+Run lint with `uv run --locked --extra dev ruff check app tests` inside `backend`.

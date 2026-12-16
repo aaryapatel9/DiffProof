@@ -29,3 +29,13 @@ async def test_health_and_origin(client):
         "/api/v1/health", headers={"Origin": "https://example.org"}
     )
     assert "access-control-allow-origin" not in other.headers
+
+
+@pytest.mark.anyio
+async def test_sample(client):
+    response = await client.get("/api/v1/sample")
+    assert response.status_code == 200
+    sample = response.json()
+    assert sample["synthetic"] is True
+    assert sample["pr"]["changed_files"] == 2
+    assert sample["pr"]["head_sha"] == "a" * 40
