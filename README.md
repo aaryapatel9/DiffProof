@@ -25,3 +25,18 @@ Whether that test passed requires separate evidence.
 6. Evaluation against labeled examples and a live smoke test
 
 Reports will assist human review. They cannot establish full correctness or approve a merge.
+
+## Run the backend
+
+Install [uv](https://docs.astral.sh/uv/) and run these commands from the repository root in PowerShell or a POSIX shell.
+
+```sh
+cd backend
+uv sync --locked --extra dev
+uv run --locked --extra dev pytest -q
+uv run --locked --extra dev uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [API docs](http://127.0.0.1:8000/docs) or [health](http://127.0.0.1:8000/api/v1/health).
+No keys are needed. Optional local overrides belong in `backend/.env` using
+[`.env.example`](backend/.env.example) as a template.
