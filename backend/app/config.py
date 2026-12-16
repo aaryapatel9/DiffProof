@@ -6,7 +6,11 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     github_token: SecretStr | None = None
-    github_api_version: str | None = None
+    github_api_version: str = "2026-03-10"
+    max_response_bytes: PositiveInt = 8_000_000
+    max_total_patch_chars: PositiveInt = 300_000
+    max_description_chars: PositiveInt = 12_000
+    max_checks: PositiveInt = 100
     llm_api_key: SecretStr | None = None
     llm_provider: str = "groq"
     llm_model: str | None = None
