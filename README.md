@@ -43,7 +43,25 @@ No keys are needed. Optional local overrides belong in `backend/.env` using
 
 [Sample metadata](http://127.0.0.1:8000/api/v1/sample) returns a fixed synthetic
 pull request. Its URL and commit hashes are illustrative. Phase 1 includes
-input validation and provider contracts. Live GitHub fetching, model calls
-and full reports are still planned.
+input validation and provider contracts. Phase 2 adds live collection through
+the CLI. Model calls and verification reports are still planned.
 
 Run lint with `uv run --locked --extra dev ruff check app tests` inside `backend`.
+
+## Inspect a public pull request
+
+From `backend`, run the following command with a public GitHub PR URL.
+
+```sh
+uv run --locked --extra dev python -m app.inspect_pr https://github.com/psf/requests/pull/7660
+```
+
+Append `--full` to include the description, patch lines, file metadata and individual
+check runs. The output can contain untrusted source text. Review it before sharing.
+The collector only reads GitHub data. It never clones the repository or runs PR code.
+An optional read-only `GITHUB_TOKEN` in `backend/.env` can increase the request limit.
+
+Check the head SHA and coverage before interpreting a snapshot. File list completeness
+and patch availability are separate. Empty or unavailable checks leave CI success
+unknown. A fresh run may observe different check results even for the same SHA.
+GitHub links open the current PR, which may have changed since collection.
