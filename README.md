@@ -1,0 +1,27 @@
+# DiffProof
+
+Verify pull request claims against code changes, tests and CI evidence.
+
+DiffProof is a local developer tool in development for public GitHub pull requests.
+The goal is to show the original quote, relevant evidence and limitations for each claim.
+
+| Verdict | Interpretation |
+| --- | --- |
+| Supported | The evidence directly supports the claim within its stated scope. |
+| Contradicted | The evidence directly conflicts with the claim. |
+| Insufficient evidence | The available data cannot settle the question. |
+| Not verifiable | The statement is subjective or outside the tool's scope. |
+
+For example, adding a regression test can support a claim that a test was added.
+Whether that test passed requires separate evidence.
+
+## Roadmap
+
+1. Local FastAPI service, URL validation and offline sample
+2. Read-only GitHub snapshots and line-numbered diff parsing
+3. Claim extraction, rule checks and evidence retrieval
+4. Semantic verification, citation validation and analysis jobs
+5. React report and Markdown/JSON exports
+6. Evaluation against labeled examples and a live smoke test
+
+Reports will assist human review. They cannot establish full correctness or approve a merge.
