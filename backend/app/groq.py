@@ -62,7 +62,14 @@ class Groq:
                     error = "LLM_UNAVAILABLE"
                 else:
                     status = response.status_code
-                    if status == 200:
+                    if status == 400:
+                        try:
+                            code = response.json()["error"]["code"]
+                        except (KeyError, ValueError, TypeError):
+                            code = None
+                        if code != "json_validate_failed":
+                            raise ProviderError("LLM_HTTP_400")
+                    if status in (200, 400):
                         try:
                             content = response.json()["choices"][0]["message"][
                                 "content"

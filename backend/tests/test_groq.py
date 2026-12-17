@@ -47,6 +47,16 @@ def test_invalid_twice():
         run(lambda req: reply("{}"))
 
 
+def test_repair_provider_schema_rejection():
+    replies = iter(
+        [
+            httpx.Response(400, json={"error": {"code": "json_validate_failed"}}),
+            reply('{"claims":[],"limit_reached":false}'),
+        ]
+    )
+    assert not run(lambda req: next(replies)).claims
+
+
 @pytest.mark.parametrize("status", [401, 429, 503])
 def test_safe_failure(status):
     with pytest.raises(ProviderError) as caught:
