@@ -26,6 +26,7 @@ class Groq:
         self.model = settings.llm_model or "openai/gpt-oss-20b"
         self.transport = transport
         self.calls = 0
+        self.input_tokens = self.output_tokens = None
 
     async def generate(
         self, *, system: str, payload: dict[str, object], schema: type[T]
@@ -71,12 +72,24 @@ class Groq:
                             raise ProviderError("LLM_HTTP_400")
                     if status in (200, 400):
                         try:
-                            content = response.json()["choices"][0]["message"][
-                                "content"
-                            ]
+                            data = response.json()
+                            usage = data.get("usage") or {}
+                            if isinstance(usage, dict):
+                                for key, attr in [
+                                    ("prompt_tokens", "input_tokens"),
+                                    ("completion_tokens", "output_tokens"),
+                                ]:
+                                    if isinstance(usage.get(key), int):
+                                        setattr(
+                                            self,
+                                            attr,
+                                            (getattr(self, attr) or 0) + usage[key],
+                                        )
+                            content = data["choices"][0]["message"]["content"]
                             return schema.model_validate_json(content)
                         except (
                             KeyError,
+                            AttributeError,
                             IndexError,
                             TypeError,
                             ValidationError,
