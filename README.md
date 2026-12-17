@@ -44,7 +44,8 @@ No keys are needed. Optional local overrides belong in `backend/.env` using
 [Sample metadata](http://127.0.0.1:8000/api/v1/sample) returns a fixed synthetic
 pull request. Its URL and commit hashes are illustrative. Phase 1 includes
 input validation and provider contracts. Phase 2 adds live collection through
-the CLI. Model calls and verification reports are still planned.
+the CLI. Phase 3 adds model-assisted extraction and factual checks.
+Semantic verification and full reports are still planned.
 
 Run lint with `uv run --locked --extra dev ruff check app tests` inside `backend`.
 
@@ -65,3 +66,36 @@ Check the head SHA and coverage before interpreting a snapshot. File list comple
 and patch availability are separate. Empty or unavailable checks leave CI success
 unknown. A fresh run may observe different check results even for the same SHA.
 GitHub links open the current PR, which may have changed since collection.
+
+## Inspect claims
+
+From `backend`, run the synthetic example offline. It uses a fixed extractor and
+the same factual checks as live mode.
+
+```sh
+uv run --locked --extra dev python -m app.inspect_claims --sample
+```
+
+The example supports the two-file count, contradicts the CI claim with a failed
+lint check and leaves the performance claim pending semantic review.
+
+For a live run, create `backend/.env` from `.env.example` if it doesn't exist.
+Set `LLM_API_KEY` locally using a [Groq key](https://console.groq.com/keys).
+The default model is `openai/gpt-oss-20b`. Overrides must support
+[strict structured outputs](https://console.groq.com/docs/structured-outputs).
+Never commit credentials.
+
+```sh
+uv run --locked --extra dev python -m app.inspect_claims --live https://github.com/psf/requests/pull/7660
+```
+
+Live extraction sends the public PR title and bounded description to Groq and
+may incur charges. Redaction is best effort. Avoid sensitive PRs. Patches and
+check runs stay local in this phase. Each run allows up to three model requests
+including retries and one JSON repair. Inspect `extraction_warnings` and `coverage`
+before relying on results. A successful request can yield zero claims.
+
+Offsets are zero-based Unicode character positions in the original field, using
+the first exact match. Exact quotes establish provenance only. Rules require a
+close wording match and cite snapshot evidence. A null verification means the
+rules abstained. This output is an intermediate result, not a merge decision.
