@@ -52,6 +52,11 @@ def test_title_and_null_body():
     assert result.claims[0].source_offset == 0
 
 
+def test_group_label_is_not_a_claim():
+    result = extract("Update in the actions group", Fake(claim("in the actions group")))
+    assert result.claims == []
+
+
 def test_limit():
     result = extract("One Two", Fake(claim("One"), claim("Two")), 1)
     assert len(result.claims) == 1 and result.warnings == ["claim_limit_reached"]
