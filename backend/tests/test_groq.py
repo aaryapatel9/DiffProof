@@ -1,0 +1,63 @@
+import asyncio
+import json
+
+import httpx
+import pytest
+
+from app.config import Settings
+from app.groq import ENDPOINT, Groq, ProviderError
+from app.schemas import Extraction
+
+
+def run(handler):
+    provider = Groq(
+        Settings(_env_file=None, llm_provider="groq", llm_api_key="fake"),
+        httpx.MockTransport(handler),
+    )
+    return asyncio.run(
+        provider.generate(
+            system="extract", payload={"title": "input"}, schema=Extraction
+        )
+    )
+
+
+def reply(content):
+    return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+
+def test_repair():
+    calls = []
+
+    def handler(req):
+        assert str(req.url) == ENDPOINT
+        assert req.headers["authorization"] == "Bearer fake"
+        data = json.loads(req.content)
+        assert data["response_format"]["json_schema"]["strict"]
+        calls.append(data["messages"][0]["content"])
+        return reply(
+            "bad" if len(calls) == 1 else '{"claims":[],"limit_reached":false}'
+        )
+
+    assert run(handler).claims == []
+    assert len(calls) == 2 and calls[0] != calls[1]
+
+
+def test_invalid_twice():
+    with pytest.raises(ProviderError, match="LLM_INVALID_OUTPUT"):
+        run(lambda req: reply("{}"))
+
+
+@pytest.mark.parametrize("status", [401, 429, 503])
+def test_safe_failure(status):
+    with pytest.raises(ProviderError) as caught:
+        run(
+            lambda req: httpx.Response(
+                status, text="private content", headers={"Retry-After": "90"}
+            )
+        )
+    assert "private content" not in str(caught.value)
+
+
+def test_no_key():
+    with pytest.raises(ProviderError):
+        Groq(Settings(_env_file=None, llm_api_key=None))

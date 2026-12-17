@@ -1,4 +1,4 @@
-"""Boundary for structured responses from the future hosted model adapter."""
+"""Boundary for structured responses from hosted model adapters."""
 
 from typing import Protocol, TypeVar
 

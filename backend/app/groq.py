@@ -1,0 +1,96 @@
+"""Groq structured completions. Never propagate response text in errors."""
+
+import asyncio
+import json
+
+import httpx
+from pydantic import ValidationError
+
+from .config import Settings
+from .provider import T
+
+ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+
+
+class ProviderError(Exception):
+    pass
+
+
+class Groq:
+    def __init__(self, settings: Settings, transport=None):
+        if settings.llm_provider.lower() != "groq" or not settings.llm_api_key:
+            raise ProviderError(
+                "Configure LLM_PROVIDER=groq and LLM_API_KEY in backend/.env"
+            )
+        self.key = settings.llm_api_key
+        self.model = settings.llm_model or "openai/gpt-oss-20b"
+        self.transport = transport
+        self.calls = 0
+
+    async def generate(
+        self, *, system: str, payload: dict[str, object], schema: type[T]
+    ) -> T:
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": json.dumps(payload)},
+        ]
+        body = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0,
+            "max_completion_tokens": 4096,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema.__name__,
+                    "strict": True,
+                    "schema": schema.model_json_schema(),
+                },
+            },
+        }
+        headers = {"Authorization": f"Bearer {self.key.get_secret_value()}"}
+        repaired = False
+        async with httpx.AsyncClient(
+            transport=self.transport, timeout=httpx.Timeout(45, connect=5)
+        ) as client:
+            for attempt in range(3):
+                self.calls += 1
+                delay = 0.5 * 2**attempt
+                try:
+                    response = await client.post(ENDPOINT, json=body, headers=headers)
+                except httpx.TransportError:
+                    error = "LLM_UNAVAILABLE"
+                else:
+                    status = response.status_code
+                    if status == 200:
+                        try:
+                            content = response.json()["choices"][0]["message"][
+                                "content"
+                            ]
+                            return schema.model_validate_json(content)
+                        except (
+                            KeyError,
+                            IndexError,
+                            TypeError,
+                            ValidationError,
+                            ValueError,
+                        ):
+                            if repaired or attempt == 2:
+                                raise ProviderError("LLM_INVALID_OUTPUT") from None
+                            repaired = True
+                            messages[0]["content"] += (
+                                " Regenerate using only valid JSON matching the schema."
+                            )
+                            continue
+                    if status != 429 and status < 500:
+                        raise ProviderError(f"LLM_HTTP_{status}")
+                    error = "LLM_RATE_LIMITED" if status == 429 else "LLM_UNAVAILABLE"
+                    retry = response.headers.get("retry-after")
+                    if retry:
+                        if not retry.isdecimal() or len(retry) > 2 or int(retry) > 10:
+                            raise ProviderError(error)
+                        delay = max(delay, int(retry))
+                if attempt == 2:
+                    raise ProviderError(error)
+                await asyncio.sleep(delay)
+        raise ProviderError("LLM_UNAVAILABLE")
