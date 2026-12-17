@@ -1,13 +1,25 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import Settings
+from .routes import analyses, error
 from .sample import SAMPLE
 from .schemas import Sample
 
 
 def create_app(settings: Settings) -> FastAPI:
     app = FastAPI(title="DiffProof")
+    app.include_router(analyses(settings))
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_input(request, exc):
+        return error(
+            422,
+            "INVALID_INPUT",
+            "Provide a public https://github.com/owner/repo/pull/number URL.",
+        )
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[settings.frontend_origin],
