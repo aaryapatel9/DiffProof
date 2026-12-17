@@ -45,7 +45,7 @@ No keys are needed. Optional local overrides belong in `backend/.env` using
 pull request. Its URL and commit hashes are illustrative. Phase 1 includes
 input validation and provider contracts. Phase 2 adds live collection through
 the CLI. Phase 3 adds model-assisted extraction and factual checks.
-Semantic verification and full reports are still planned.
+Phase 4 exposes evidence-backed verification and downloadable reports through FastAPI.
 
 Run lint with `uv run --locked --extra dev ruff check app tests` inside `backend`.
 
@@ -91,7 +91,7 @@ uv run --locked --extra dev python -m app.inspect_claims --live https://github.c
 
 Live extraction sends the public PR title and bounded description to Groq and
 may incur charges. Redaction is best effort. Avoid sensitive PRs. Patches and
-check runs stay local in this phase. Each run allows up to three model requests
+check runs stay local in the extraction CLI. Each extraction allows up to three model requests
 including retries and one JSON repair. Inspect `extraction_warnings` and `coverage`
 before relying on results. A successful request can yield zero claims.
 
@@ -99,3 +99,26 @@ Offsets are zero-based Unicode character positions in the original field, using
 the first exact match. Exact quotes establish provenance only. Rules require a
 close wording match and cite snapshot evidence. A null verification means the
 rules abstained. This output is an intermediate result, not a merge decision.
+
+## Analyze a PR through FastAPI
+
+Run one backend process on localhost. The service has no authentication.
+For live analysis, Groq receives the PR title, bounded description and up to six
+selected evidence previews per semantic claim, including public code or check data.
+Only submit public material suitable for sharing with the provider.
+With default limits, a job can request one extraction and up to 12 semantic
+decisions, each with at most three attempts. The offline sample uses no keys.
+
+1. Open [Swagger UI](http://127.0.0.1:8000/docs) and run `POST /api/v1/analyses/sample`.
+   For a live run use `POST /api/v1/analyses` with
+   `{"pr_url":"https://github.com/psf/requests/pull/7660"}`.
+2. Copy the returned ID into `GET /api/v1/analyses/{key}`. Poll every 1–2 seconds
+   while queued or running. Terminal states are completed, partial and failed.
+3. Download completed or partial results at `/api/v1/analyses/{key}/report.json`
+   or `/api/v1/analyses/{key}/report.md`. Jobs expire after one hour or sooner
+   under capacity pressure (50 records). Restarting clears the registry.
+
+Lexical retrieval can miss relevant evidence. The validator checks selected IDs
+and evidence types, but a valid citation can still be misinterpreted. Missing
+benchmarks leave numeric performance improvements unverified. Provider errors
+are counted separately from verdicts. Token counts reflect reported usage only.

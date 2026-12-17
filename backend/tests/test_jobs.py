@@ -6,6 +6,7 @@ import pytest
 from app.config import Settings
 from app.jobs import Jobs
 from app.main import create_app
+from app.routes import markdown
 
 
 @pytest.fixture
@@ -40,6 +41,8 @@ async def test_api():
         md = (await client.get(key + "/report.md")).text
         for claim in job["report"]["claims"]:
             assert claim["id"] in md and claim["verdict"] in md
+        job["report"]["claims"][0]["reason"] = "example\r\n<script>\n# Heading"
+        assert "\n    <script>\n    # Heading" in markdown(job["report"])
 
 
 @pytest.mark.anyio

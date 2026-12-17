@@ -22,28 +22,61 @@ def error(status, code, message):
 
 
 def markdown(report):
-    # Indented JSON keeps all untrusted strings inside literal Markdown blocks.
     def literal(value):
-        return "\n".join(
-            "    " + line for line in json.dumps(value, indent=2).split("\n")
+        # Indent every line, including injected Markdown and HTML.
+        text = (
+            value
+            if isinstance(value, str)
+            else json.dumps(value, indent=2, ensure_ascii=False)
         )
+        return "\n".join("    " + line for line in text.splitlines())
 
     parts = ["# DiffProof analysis", report["disclaimer"]]
     if report["synthetic"]:
         parts.append("**Synthetic sample**")
     parts.extend(
-        [
-            "## Snapshot and coverage",
-            literal(
-                {k: v for k, v in report.items() if k not in {"claims", "evidence"}}
-            ),
-        ]
+        [literal(report["pr"]["title"]), "## Summary", literal(report["summary"])]
     )
     for claim in report["claims"]:
         parts.extend(
-            [f"## {claim['id']} — {claim['verdict'] or 'ERROR'}", literal(claim)]
+            [
+                f"## {claim['id']} — {claim['verdict'] or 'ERROR'}",
+                literal(claim["statement"]),
+                "**Source quote**",
+                literal(claim["source_quote"]),
+                "**Reason**",
+                literal(claim["reason"]),
+                literal(
+                    {
+                        k: v
+                        for k, v in claim.items()
+                        if k not in {"statement", "source_quote", "reason"}
+                    }
+                ),
+            ]
         )
-    parts.extend(["## Evidence", literal(report["evidence"])])
+    parts.append("## Evidence")
+    for row in report["evidence"]:
+        parts.extend(
+            [
+                f"### {row['id']}",
+                literal({k: v for k, v in row.items() if k != "excerpt"}),
+            ]
+        )
+        if row.get("excerpt"):
+            parts.append(literal(row["excerpt"]))
+    parts.extend(
+        [
+            "## Snapshot and coverage",
+            literal(
+                {
+                    k: v
+                    for k, v in report.items()
+                    if k not in {"claims", "evidence", "summary"}
+                }
+            ),
+        ]
+    )
     return "\n\n".join(parts) + "\n"
 
 
