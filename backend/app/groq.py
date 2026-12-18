@@ -2,6 +2,9 @@
 
 import asyncio
 import json
+import math
+import re
+from time import monotonic
 
 import httpx
 from pydantic import ValidationError
@@ -16,6 +19,15 @@ class ProviderError(Exception):
     pass
 
 
+def seconds(value: str) -> float:
+    match = re.fullmatch(r"(?:(\d+)m)?(\d+(?:\.\d+)?)(ms|s)?", value.strip())
+    if not match:
+        return 0
+    return 60 * float(match[1] or 0) + float(match[2]) / (
+        1000 if match[3] == "ms" else 1
+    )
+
+
 class Groq:
     def __init__(self, settings: Settings, transport=None):
         if settings.llm_provider.lower() != "groq" or not settings.llm_api_key:
@@ -27,19 +39,47 @@ class Groq:
         self.transport = transport
         self.calls = 0
         self.input_tokens = self.output_tokens = None
+        self.deadline = monotonic() + settings.analysis_timeout_seconds
+        self.next_call = self.reset = 0.0
+        self.remaining = None
+        self.rate_limits = 0
+        self.waited = 0.0
+        self.on_wait = None
+
+    async def pace(self, budget: int):
+        now = monotonic()
+        until = self.next_call
+        if self.remaining is not None and self.remaining < budget:
+            until = max(until, self.reset)
+        delay = until - now
+        if delay <= 0:
+            return
+        if until + 5 >= self.deadline:
+            raise ProviderError("LLM_RATE_LIMITED")
+        if self.on_wait:
+            self.on_wait(math.ceil(delay))
+        await asyncio.sleep(delay)
+        self.waited += delay
+        if self.on_wait:
+            self.on_wait(0)
 
     async def generate(
         self, *, system: str, payload: dict[str, object], schema: type[T]
     ) -> T:
         messages = [
             {"role": "system", "content": system},
-            {"role": "user", "content": json.dumps(payload)},
+            {
+                "role": "user",
+                "content": json.dumps(
+                    payload, separators=(",", ":"), ensure_ascii=False
+                ),
+            },
         ]
         body = {
             "model": self.model,
             "messages": messages,
             "temperature": 0,
-            "max_completion_tokens": 4096,
+            "max_completion_tokens": 3072 if schema.__name__ == "Extraction" else 1536,
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
@@ -49,12 +89,16 @@ class Groq:
                 },
             },
         }
+        if self.model.startswith("openai/gpt-oss-"):
+            body["reasoning_effort"] = "low"
+        budget = len(json.dumps(body)) // 3 + body["max_completion_tokens"]
         headers = {"Authorization": f"Bearer {self.key.get_secret_value()}"}
         repaired = False
         async with httpx.AsyncClient(
             transport=self.transport, timeout=httpx.Timeout(45, connect=5)
         ) as client:
             for attempt in range(3):
+                await self.pace(budget)
                 self.calls += 1
                 delay = 0.5 * 2**attempt
                 try:
@@ -63,6 +107,24 @@ class Groq:
                     error = "LLM_UNAVAILABLE"
                 else:
                     status = response.status_code
+                    remaining = response.headers.get("x-ratelimit-remaining-tokens", "")
+                    self.remaining = int(remaining) if remaining.isdecimal() else None
+                    self.reset = monotonic() + seconds(
+                        response.headers.get("x-ratelimit-reset-tokens", "")
+                    )
+                    if status == 429:
+                        self.rate_limits += 1
+                        self.next_call = (
+                            monotonic()
+                            + max(
+                                2**attempt,
+                                seconds(response.headers.get("retry-after", "")),
+                            )
+                            + 0.25
+                        )
+                        if attempt == 2:
+                            raise ProviderError("LLM_RATE_LIMITED")
+                        continue
                     if status == 400:
                         try:
                             code = response.json()["error"]["code"]
@@ -102,9 +164,9 @@ class Groq:
                                 " Regenerate using only valid JSON matching the schema."
                             )
                             continue
-                    if status != 429 and status < 500:
+                    if status < 500:
                         raise ProviderError(f"LLM_HTTP_{status}")
-                    error = "LLM_RATE_LIMITED" if status == 429 else "LLM_UNAVAILABLE"
+                    error = "LLM_UNAVAILABLE"
                     retry = response.headers.get("retry-after")
                     if retry:
                         if not retry.isdecimal() or len(retry) > 2 or int(retry) > 10:

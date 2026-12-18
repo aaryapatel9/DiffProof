@@ -57,7 +57,7 @@ def test_repair_provider_schema_rejection():
     assert not run(lambda req: next(replies)).claims
 
 
-@pytest.mark.parametrize("status", [401, 429, 503])
+@pytest.mark.parametrize("status", [401, 503])
 def test_safe_failure(status):
     with pytest.raises(ProviderError) as caught:
         run(
@@ -71,3 +71,32 @@ def test_safe_failure(status):
 def test_no_key():
     with pytest.raises(ProviderError):
         Groq(Settings(_env_file=None, llm_api_key=None))
+
+
+def test_long_retry_after(monkeypatch):
+    waits = []
+
+    async def sleep(delay):
+        waits.append(delay)
+
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    replies = iter(
+        [
+            httpx.Response(429, headers={"retry-after": "22.5"}),
+            reply('{"claims":[],"limit_reached":false}'),
+        ]
+    )
+    run(lambda req: next(replies))
+    assert len(waits) == 1 and 22.5 <= waits[0] <= 23
+
+
+def test_daily_limit_does_not_loop():
+    calls = []
+
+    def handler(req):
+        calls.append(req)
+        return httpx.Response(429, headers={"retry-after": "86400"})
+
+    with pytest.raises(ProviderError, match="LLM_RATE_LIMITED"):
+        run(handler)
+    assert len(calls) == 1
