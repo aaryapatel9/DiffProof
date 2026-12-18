@@ -12,7 +12,14 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./styles.css";
-import { submit, poll, validURL, type Job, type Report } from "./api";
+import {
+  submit,
+  poll,
+  validURL,
+  retryFailed,
+  type Job,
+  type Report,
+} from "./api";
 import ReportView from "./Report";
 
 const stages: Record<string, string> = {
@@ -21,6 +28,8 @@ const stages: Record<string, string> = {
   extracting: "Extracting claims",
   retrieving: "Finding evidence",
   verifying: "Verifying claims",
+  waiting:
+    "Waiting for Groq quota to reset. Verification will resume automatically",
   finalizing: "Preparing report",
 };
 function App() {
@@ -32,7 +41,7 @@ function App() {
   const [invalid, setInvalid] = useState(false);
   const active = useRef<AbortController | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  async function start(value: string | null, id?: string) {
+  async function start(value: string | null, id?: string, retryId?: string) {
     active.current?.abort();
     const controller = new AbortController();
     active.current = controller;
@@ -43,12 +52,17 @@ function App() {
     setJob(undefined);
     setReport(undefined);
     try {
-      const key = id ?? (await submit(value, signal)).id;
+      const key =
+        id ??
+        (await (retryId ? retryFailed(retryId, signal) : submit(value, signal)))
+          .id;
       if (signal.aborted) return;
       history.replaceState(
         null,
         "",
-        value || id ? "?job=" + encodeURIComponent(key) : location.pathname,
+        value || id || retryId
+          ? "?job=" + encodeURIComponent(key)
+          : location.pathname,
       );
       const result = await poll(key, signal, setJob);
       if (!signal.aborted) {
@@ -161,12 +175,19 @@ function App() {
           <section role="status" className="loading">
             <LoaderCircle />
             {stages[job?.stage || "queued"]}
-            {job?.stage === "verifying" && job.total != null
+            {(job?.stage === "verifying" || job?.stage === "waiting") &&
+            job.total != null
               ? " · " + job.processed + " of " + job.total
               : ""}
           </section>
         )}
-        {report && <ReportView data={report} run={start} />}
+        {report && (
+          <ReportView
+            data={report}
+            run={start}
+            retry={() => start(null, undefined, report.id)}
+          />
+        )}
       </main>
       <dialog ref={dialog} aria-labelledby="about">
         <button

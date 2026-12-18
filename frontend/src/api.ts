@@ -101,7 +101,21 @@ export function submit(url: string | null, signal: AbortSignal) {
       : {}),
   });
 }
-const errors: Record<string, string> = {
+export function retryFailed(id: string, signal: AbortSignal) {
+  return request("/" + encodeURIComponent(id) + "/retry", {
+    method: "POST",
+    signal,
+  });
+}
+export const errors: Record<string, string> = {
+  LLM_RATE_LIMITED:
+    "Groq reached its usage limit. Wait for the quota to reset before retrying.",
+  LLM_INVALID_OUTPUT:
+    "Groq returned an invalid response. Retry the affected claims.",
+  LLM_UNAVAILABLE: "Groq did not respond. Try again shortly.",
+  LLM_HTTP_401: "Groq rejected the API key. Check the backend configuration.",
+  LLM_HTTP_400:
+    "Groq rejected the request. Check the configured model and input limits.",
   PR_NOT_FOUND_OR_PRIVATE:
     "This pull request is private or could not be found.",
   GITHUB_RATE_LIMITED:

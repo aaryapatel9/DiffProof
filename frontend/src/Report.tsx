@@ -91,6 +91,13 @@ function Citation({ item }: { item: Evidence }) {
     </section>
   );
 }
+import { errors } from "./api";
+function failure(reason: string) {
+  return (
+    errors[reason] ||
+    "The provider could not verify this claim. Retry after checking the provider configuration."
+  );
+}
 function ClaimRow({ claim, items }: { claim: Claim; items: Evidence[] }) {
   const [label, Icon, color] = statuses[claim.verdict || "ERROR"];
   return (
@@ -122,7 +129,7 @@ function ClaimRow({ claim, items }: { claim: Claim; items: Evidence[] }) {
         </h4>
         <blockquote>{claim.source_quote}</blockquote>
         <h4>Reason</h4>
-        <p>{claim.reason}</p>
+        <p>{claim.verdict ? claim.reason : failure(claim.reason)}</p>
         {claim.limitations
           .filter((x) => x !== claim.reason)
           .map((x, i) => (
@@ -143,9 +150,11 @@ function ClaimRow({ claim, items }: { claim: Claim; items: Evidence[] }) {
 export default function ReportView({
   data: r,
   run,
+  retry,
 }: {
   data: Report;
   run: (url: string | null) => void;
+  retry?: () => void;
 }) {
   const [filter, setFilter] = useState("ALL"),
     [category, setCategory] = useState("ALL");
@@ -222,6 +231,19 @@ export default function ReportView({
       {r.status === "partial" && (
         <div className="alert" role="alert">
           Partial report · Some evidence or claims could not be processed.{" "}
+          {[
+            ...new Set(
+              r.claims.filter((c) => !c.verdict).map((c) => failure(c.reason)),
+            ),
+          ].map((reason) => (
+            <p key={reason}>{reason}</p>
+          ))}
+          {r.summary.verification_errors > 0 && retry && (
+            <button onClick={retry}>
+              <RotateCw />
+              Retry failed claims
+            </button>
+          )}
           {c.warnings.map(pretty).join(" · ")}{" "}
           {r.summary.verification_errors > 0 && (
             <span>Verification errors · {r.summary.verification_errors}</span>

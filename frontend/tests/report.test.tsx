@@ -46,7 +46,7 @@ test("verification failures have their own filter and untrusted text stays liter
         source_quote: "<script>test</script>",
         statement: "Updates CI",
         method: "semantic",
-        reason: "LLM_ERROR",
+        reason: "LLM_RATE_LIMITED",
         evidence_ids: [],
         limitations: [],
         recommended_action: null,
@@ -55,7 +55,15 @@ test("verification failures have their own filter and untrusted text stays liter
       },
     ],
   };
-  const { container } = render(<ReportView data={data} run={vi.fn()} />);
+  const retry = vi.fn();
+  const { container } = render(
+    <ReportView data={data} run={vi.fn()} retry={retry} />,
+  );
+  expect(screen.getByRole("alert").textContent).toContain(
+    "Groq reached its usage limit",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Retry failed claims" }));
+  expect(retry).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("alert").textContent).toContain("Partial report");
   fireEvent.change(screen.getByLabelText("Filter by verdict"), {
     target: { value: "ERROR" },
