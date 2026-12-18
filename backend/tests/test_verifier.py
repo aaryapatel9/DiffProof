@@ -75,3 +75,24 @@ def test_grounded():
         verify(claim(), [{"id": "E001", "kind": "DIFF_HUNK"}], {}, Fake())
     )
     assert result.verdict == Verdict.SUPPORTED
+
+
+def test_filter_claim_retrieves_changed_bounds_before_comment():
+    rows = [
+        {
+            "kind": "DIFF_HUNK",
+            "id": "E001",
+            "excerpt": "+// inclusive timestamp filtering before processing",
+        },
+        {
+            "kind": "DIFF_HUNK",
+            "id": "E002",
+            "excerpt": "+if (timestamp < start || timestamp > end) continue;",
+        },
+    ]
+    assert (
+        retrieve(
+            claim("Inclusive timestamp filtering before processing"), {"evidence": rows}
+        )[0]["id"]
+        == "E002"
+    )

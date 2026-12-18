@@ -29,7 +29,35 @@ _STOP = {
 
 def tokens(text: str) -> set[str]:
     split = re.sub(r"([a-z])([A-Z])", r"\1 \2", text)
-    return set(re.findall(r"[a-z]{2,}|\d+", split.lower())) - _STOP
+    words = set(re.findall(r"[a-z]{2,}|\d+", split.lower())) - _STOP
+    return words | {
+        word.removesuffix("ing").removesuffix("s") for word in words if len(word) > 4
+    }
+
+
+def code_score(query: set[str], excerpt: str) -> int:
+    # Prefer changed implementation over prose that merely repeats the claim.
+    additions = "\n".join(
+        line[1:]
+        for line in excerpt.splitlines()
+        if line.startswith("+") and not line[1:].lstrip().startswith(("//", "#", "*"))
+    )
+    score = 2 * len(query & tokens(excerpt)) + 3 * len(query & tokens(additions))
+    if (
+        query
+        & {
+            "filter",
+            "inclusive",
+            "range",
+            "boundary",
+            "boundaries",
+        }
+        and query & tokens(additions)
+        and re.search(r"[<>]=?\s+\w+", additions)
+        and re.search(r"\b(continue|return|filter)\b", additions)
+    ):
+        score += 10
+    return score
 
 
 def preview(row: dict) -> dict:
@@ -62,13 +90,13 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
         if kind == "PR_METADATA":
             score = 3
         else:
-            score = len(query & tokens(path)) + 3 * len(
-                query & tokens(row.get("excerpt", "")[:2000])
+            score = len(query & tokens(path)) + code_score(
+                query, row.get("excerpt", "")[:2000]
             )
             if path and path in claim.statement:
                 score += 6
             if tokens(path) & {"test", "tests", "spec"}:
-                score += 4 if claim.category == "TESTING" else -4
+                score += 6 if claim.category == "TESTING" else -8
             if score <= 0:
                 continue
             if kind == "DIFF_HUNK":
