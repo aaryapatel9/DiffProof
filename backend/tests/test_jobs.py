@@ -68,3 +68,36 @@ async def test_slot_release_and_expiry(monkeypatch):
     jobs.expires[keys[0]] = 0
     jobs.prune()
     assert keys[0] not in jobs.records
+
+
+@pytest.mark.anyio
+async def test_retry_endpoint_reuses_job_and_rejects_empty_retry(monkeypatch):
+    from types import SimpleNamespace
+
+    calls = []
+    url = "https://github.com/a/b/pull/7"
+    state = SimpleNamespace(snapshot={"pr": {"pr_url": url}})
+
+    async def analyze(key, source, settings, progress, retry, save):
+        calls.append((source, retry))
+        if not retry:
+            save(state)
+        return {"status": "completed" if retry else "partial", "id": key}
+
+    monkeypatch.setattr("app.jobs.analyze", analyze)
+    app = create_app(Settings(_env_file=None, llm_api_key="fake", llm_provider="groq"))
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        root = "/api/v1/analyses"
+        start = await client.post(root, json={"pr_url": url})
+        key = start.json()["id"]
+        await asyncio.sleep(0)
+        retried = await client.post(f"{root}/{key}/retry")
+        assert retried.status_code == 202 and retried.json()["id"] != key
+        await asyncio.sleep(0)
+        assert calls == [(url, None), (url, state)]
+        assert (
+            await client.post(root + "/" + retried.json()["id"] + "/retry")
+        ).status_code == 409
+        assert (await client.post(root + "/missing/retry")).status_code == 404

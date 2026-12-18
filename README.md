@@ -126,11 +126,13 @@ rules abstained. This output is an intermediate result, not a merge decision.
 ## Analyze a PR through FastAPI
 
 Run one backend process on localhost. The service has no authentication.
-For live analysis, Groq receives the PR title, bounded description and up to six
+For live analysis, Groq receives the PR title, bounded description and up to three
 selected evidence previews per semantic claim, including public code or check data.
 Only submit public material suitable for sharing with the provider.
-With default limits, a job can request one extraction and up to 12 semantic
-decisions, each with at most three attempts. The offline sample uses no keys.
+With default limits, a job makes one extraction request and up to three batches
+of four semantic decisions. Each request allows up to three attempts. Each batch
+shares up to 6,500 characters of code excerpts. Citations must belong to the
+specific claim's selection. The offline sample uses no keys.
 
 1. Open [Swagger UI](http://127.0.0.1:8000/docs) and run `POST /api/v1/analyses/sample`.
    For a live run use `POST /api/v1/analyses` with
@@ -140,6 +142,21 @@ decisions, each with at most three attempts. The offline sample uses no keys.
 3. Download completed or partial results at `/api/v1/analyses/{key}/report.json`
    or `/api/v1/analyses/{key}/report.md`. Jobs expire after one hour or sooner
    under capacity pressure (50 records). Restarting clears the registry.
+
+### Handling rate limits and partial reports
+
+DiffProof waits for Groq's token reset or retry interval within the analysis
+deadline. The report records the time spent waiting, HTTP 429 count, attempts,
+and number of reused claims. A long wait can still exhaust the deadline.
+For a partial report with verification errors, select **Retry failed claims**
+or send `POST /api/v1/analyses/{key}/retry`. This creates a new job using
+the same snapshot, preserves completed decisions and retries only errors.
+An insufficient-evidence verdict counts as a completed decision. Use Reanalyze
+to fetch new evidence. The retry record expires with the original job.
+
+The default per-file patch cap is 50,000 characters with a 300,000-character
+aggregate cap. Existing installations can update `MAX_PATCH_CHARS` in
+`backend/.env` and restart FastAPI. The model receives selected sections only.
 
 Lexical retrieval can miss relevant evidence. The validator checks selected IDs
 and evidence types, but a valid citation can still be misinterpreted. Missing
