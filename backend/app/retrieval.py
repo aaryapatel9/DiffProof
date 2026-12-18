@@ -53,28 +53,23 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
     for row in snapshot["evidence"]:
         kind = row["kind"]
         path = row.get("path", "")
-        if kind in {"CHECK_RUN", "COMBINED_STATUS"}:
-            if (
-                claim.category not in {"CI", "TESTING"}
-                or row["head_sha"] != snapshot["pr"]["head_sha"]
-            ):
-                continue
-            score = 2 + 4 * len(query & tokens(row.get("name", "")))
-            if row.get("conclusion") == "failure":
-                score += 1
-        elif kind == "PR_METADATA":
-            if claim.category != "METRICS":
-                continue
+        # Semantic verification accepts code for behavioral claims. CI and
+        # exact file operations are handled separately by deterministic rules.
+        if kind != "DIFF_HUNK" and not (
+            claim.category == "METRICS" and kind in {"FILE_STATS", "PR_METADATA"}
+        ):
+            continue
+        if kind == "PR_METADATA":
             score = 3
         else:
-            score = 3 * len(query & tokens(path)) + len(
+            score = len(query & tokens(path)) + 3 * len(
                 query & tokens(row.get("excerpt", "")[:2000])
             )
             if path and path in claim.statement:
                 score += 6
-            if claim.category == "TESTING" and tokens(path) & {"test", "tests", "spec"}:
-                score += 4
-            if not score:
+            if tokens(path) & {"test", "tests", "spec"}:
+                score += 4 if claim.category == "TESTING" else -4
+            if score <= 0:
                 continue
             if kind == "DIFF_HUNK":
                 score += 2

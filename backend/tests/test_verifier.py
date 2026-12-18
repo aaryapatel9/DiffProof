@@ -41,6 +41,19 @@ class Fake:
         )
 
 
+def test_code_claim_cannot_select_file_statistics():
+    rows = [
+        {"kind": "FILE_STATS", "path": "token.py", "id": "E001"},
+        {
+            "kind": "DIFF_HUNK",
+            "id": "E002",
+            "path": "session.py",
+            "excerpt": "+tokenExpiry",
+        },
+    ]
+    assert [r["id"] for r in retrieve(claim(), {"evidence": rows})] == ["E002"]
+
+
 @pytest.mark.parametrize(
     "item,statement",
     [

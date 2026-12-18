@@ -65,3 +65,27 @@ def parse_patch(patch: str) -> tuple[list[Hunk], bool]:
         new_count -= after
         current.complete = old_count == new_count == 0
     return hunks, valid and bool(hunks) and all(h.complete for h in hunks)
+
+
+def sections(hunk: Hunk, limit: int = 1100):
+    """Keep complete lines and original coordinates in each window of a large hunk."""
+    if len(hunk.excerpt) <= limit:
+        yield hunk
+        return
+    old, new = hunk.old_start, hunk.new_start
+    offset = 0
+    while offset < len(hunk.lines):
+        start = offset
+        size = 0
+        while offset < len(hunk.lines):
+            length = len(hunk.lines[offset].text) + 1
+            if size and size + length > limit:
+                break
+            size += length
+            offset += 1
+        lines = hunk.lines[start:offset]
+        before = sum(line.old is not None for line in lines)
+        after = sum(line.new is not None for line in lines)
+        yield Hunk(hunk.header, old, before, new, after, lines, hunk.complete)
+        old += before
+        new += after

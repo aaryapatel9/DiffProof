@@ -7,7 +7,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 
 from .config import Settings
-from .diff_parser import parse_patch
+from .diff_parser import parse_patch, sections
 from .github_client import GitHub, GitHubError
 from .schemas import PullRequestMetadata
 
@@ -59,7 +59,19 @@ def index_files(rows, settings, coverage, add, url):
         ):
             coverage["patches_incomplete"].append(path)
         for h in hunks:
-            add("DIFF_HUNK", url, **stats, **asdict(h), excerpt=h.excerpt)
+            for part in sections(h):
+                split = part is not h
+                excerpt = (
+                    "\n".join(line.text for line in part.lines) if split else h.excerpt
+                )
+                add(
+                    "DIFF_HUNK",
+                    url,
+                    **stats,
+                    **asdict(part),
+                    excerpt=excerpt,
+                    section=split,
+                )
 
 
 async def collect(api):

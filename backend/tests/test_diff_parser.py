@@ -1,6 +1,14 @@
 import pytest
 
-from app.diff_parser import parse_patch
+from app.diff_parser import parse_patch, sections
+
+
+def test_large_hunk_retains_late_changes_and_line_coordinates():
+    hunks, valid = parse_patch("@@ -10,2 +10,3 @@\n first\n-old\n+new\n+last")
+    parts = list(sections(hunks[0], 8))
+    assert valid and len(parts) > 1
+    assert [line for part in parts for line in part.lines] == hunks[0].lines
+    assert parts[-1].new_start == 12 and parts[-1].lines[0].text == "+last"
 
 
 def test_offsets_and_marker():
