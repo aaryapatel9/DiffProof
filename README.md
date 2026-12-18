@@ -24,7 +24,7 @@ Whether that test passed requires separate evidence.
 5. React report and Markdown/JSON exports
 6. Evaluation against labeled examples and a live smoke test
 
-Reports will assist human review. They cannot establish full correctness or approve a merge.
+Reports assist human review. They cannot establish full correctness or approve a merge.
 
 ## Run the backend
 
@@ -46,6 +46,29 @@ pull request. Its URL and commit hashes are illustrative. Phase 1 includes
 input validation and provider contracts. Phase 2 adds live collection through
 the CLI. Phase 3 adds model-assisted extraction and factual checks.
 Phase 4 exposes evidence-backed verification and downloadable reports through FastAPI.
+
+## Run the React interface
+
+Keep FastAPI running on port 8000. From the repository root in a second
+terminal, use Node.js 24 and npm.
+
+```sh
+cd frontend
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Open [DiffProof](http://127.0.0.1:5173/). The initial five-claim example uses
+synthetic data and runs locally. Select a verdict to filter, expand a claim to
+inspect citations, or export the whole report. For a live run, configure Groq
+in `backend/.env` and restart FastAPI. Keep all credentials out of the frontend.
+The Vite server forwards API requests to the local backend. A live report URL
+can be refreshed while its job is still in memory.
+
+From `frontend`, run `npm test` and `npm run build`. With both servers running
+and Google Chrome installed, run `node tests/browser.mjs` to check the offline
+UI and downloads. Adding `--live` also submits a public PR to Groq and can incur
+charges. Set `BROWSER_CHANNEL=msedge` in your environment to use Edge.
 
 Run lint with `uv run --locked --extra dev ruff check app tests` inside `backend`.
 

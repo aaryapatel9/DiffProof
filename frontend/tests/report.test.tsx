@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import ReportView from "../src/Report";
+import type { Report } from "../src/api";
+afterEach(cleanup);
+const empty: Report = {
+  id: "1",
+  status: "completed",
+  snapshot_id: "s",
+  synthetic: false,
+  retrieved_at: null,
+  pr: {
+    title: "No assertions",
+    head_sha: "a".repeat(40),
+    pr_url: "https://github.com/a/b/pull/7",
+  },
+  coverage: { warnings: [], checks_retrieval: "empty" },
+  summary: {
+    supported: 0,
+    contradicted: 0,
+    insufficient_evidence: 0,
+    not_verifiable: 0,
+  },
+  claims: [],
+  evidence: [],
+  disclaimer: "Example",
+};
+test("empty report explains next step and can reanalyze the original URL", () => {
+  const run = vi.fn();
+  render(<ReportView data={empty} run={run} />);
+  expect(screen.getByText(/No verifiable claims found/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Reanalyze"));
+  expect(run).toHaveBeenCalledWith(empty.pr.pr_url);
+});
+test("verification failures have their own filter and untrusted text stays literal", () => {
+  const data: Report = {
+    ...empty,
+    status: "partial",
+    summary: { ...empty.summary, verification_errors: 1 },
+    claims: [
+      {
+        id: "C001",
+        source_field: "title",
+        source_offset: 0,
+        source_quote: "<script>test</script>",
+        statement: "Updates CI",
+        method: "semantic",
+        reason: "LLM_ERROR",
+        evidence_ids: [],
+        limitations: [],
+        recommended_action: null,
+        category: "CI",
+        verdict: null,
+      },
+    ],
+  };
+  const { container } = render(<ReportView data={data} run={vi.fn()} />);
+  expect(screen.getByRole("alert").textContent).toContain("Partial report");
+  fireEvent.change(screen.getByLabelText("Filter by verdict"), {
+    target: { value: "ERROR" },
+  });
+  expect(screen.getByText("Updates CI")).toBeTruthy();
+  expect(container.querySelector("script")).toBeNull();
+  expect(container.querySelector("blockquote")?.textContent).toBe(
+    "<script>test</script>",
+  );
+});

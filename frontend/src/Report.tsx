@@ -220,10 +220,12 @@ export default function ReportView({
         </div>
       </div>
       {r.status === "partial" && (
-        <div className="alert">
+        <div className="alert" role="alert">
           Partial report · Some evidence or claims could not be processed.{" "}
           {c.warnings.map(pretty).join(" · ")}{" "}
-          {r.summary.verification_errors || 0} verification errors.
+          {r.summary.verification_errors > 0 && (
+            <span>Verification errors · {r.summary.verification_errors}</span>
+          )}
         </div>
       )}
       <div className="panel">

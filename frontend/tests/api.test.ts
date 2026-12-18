@@ -1,5 +1,21 @@
 import { test, expect, vi, afterEach } from "vitest";
 import { validURL, githubLink, poll } from "../src/api";
+
+test("failed jobs stop polling with an actionable error", async () => {
+  const id = "b".repeat(36);
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json({
+      id,
+      status: "failed",
+      error: { code: "PR_NOT_FOUND_OR_PRIVATE" },
+    }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  await expect(poll(id, new AbortController().signal, vi.fn())).rejects.toThrow(
+    /private/,
+  );
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
 const url = "https://github.com/a/demo/pull/123";
 test("accept public PR paths only", () => {
   expect(validURL(url + "?q=a#files")).toBe(true);
