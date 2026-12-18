@@ -22,6 +22,18 @@ def test_batch_bounds():
     assert [len(g) for g in groups] == [4, 4, 4]
 
 
+def test_budget_prioritizes_every_claim():
+    work = [
+        (pair(i)[0], [{"id": f"{i}-{j}", "excerpt": "a" * 1099} for j in range(3)])
+        for i in range(12)
+    ]
+    groups = list(batches(work))
+    assert len(groups) == 3
+    for group in groups:
+        assert all(rows and rows[0]["id"].endswith("-0") for _, rows in group)
+        assert sum(len(r["excerpt"]) for _, rows in group for r in rows) <= 6500
+
+
 def test_batch_isolation_and_missing_id():
     class Fake:
         async def generate(self, *, schema, payload, system):

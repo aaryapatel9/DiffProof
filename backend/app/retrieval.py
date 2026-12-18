@@ -101,7 +101,15 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
                 continue
             if kind == "DIFF_HUNK":
                 score += 2
-        ranked.append((-score, row["id"], row))
+        is_test = bool(tokens(path) & {"test", "tests", "spec"})
+        prefer_implementation = claim.category in {
+            "BUG_FIX",
+            "FUNCTIONALITY",
+            "COMPATIBILITY",
+            "SECURITY",
+            "PERFORMANCE",
+        }
+        ranked.append(((prefer_implementation and is_test, -score), row["id"], row))
     selected = {}
     for _, key, row in sorted(ranked, key=lambda item: item[:2]):
         if key not in selected:

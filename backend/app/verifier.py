@@ -83,6 +83,19 @@ def validate_result(claim, selected, limits, result):
         allowed |= {"PR_METADATA", "FILE_STATS"}
     if not kinds <= allowed:
         return insufficient("The cited evidence type cannot establish this claim.")
+    if claim.category in {
+        "BUG_FIX",
+        "FUNCTIONALITY",
+        "COMPATIBILITY",
+        "SECURITY",
+        "PERFORMANCE",
+    } and all(
+        re.search(r"(?:^|[./_-])(?:tests?|spec)(?:[./_-]|$)", r.get("path", ""), re.IGNORECASE)
+        for r in cited
+    ):
+        return insufficient(
+            "Only test code was cited for a claim about implementation behavior."
+        )
     if claim.category == "TESTING" and re.search(
         r"\b(pass(ed|ing)?|coverage)\b", claim.statement, re.IGNORECASE
     ):
@@ -103,6 +116,8 @@ class Decisions(Contract):
 BATCH_SYSTEM = (
     SYSTEM.replace("exactly one PR assertion", "each PR assertion independently")
     + """
+Tests describe expectations, not proof of production behavior. For claims about
+previous behavior require removed lines or explicit before-state evidence.
 Return exactly one result per claim_id. Only use each claim's allowed_ids.
 Code sections are excerpts. Do not infer system-wide completeness or test counts.
 Require direct evidence for every part, including quantities and causal explanations.
@@ -112,18 +127,21 @@ Use one short sentence per reason. Use empty limitations unless material."""
 
 def batches(work):
     """Bound both total evidence and claim count, sharing repeated excerpts."""
-    group = []
-    used = {}
-    for claim, selected in work:
-        selected = selected[:3]
-        extra = {r["id"]: len(r.get("excerpt", "")) for r in selected}
-        if group and (len(group) >= 4 or sum((used | extra).values()) > 7600):
-            yield group
-            group = []
-            used = {}
-        group.append((claim, selected))
-        used.update(extra)
-    if group:
+    for start in range(0, len(work), 4):
+        block = work[start : start + 4]
+        group = [(claim, []) for claim, _ in block]
+        remaining = 6500
+        used = set()
+        for rank in range(3):
+            for i, (_, rows) in enumerate(block):
+                if rank >= len(rows):
+                    continue
+                row = rows[rank]
+                cost = 0 if row["id"] in used else len(row.get("excerpt", ""))
+                if cost <= remaining:
+                    remaining -= cost
+                    used.add(row["id"])
+                    group[i][1].append(row)
         yield group
 
 

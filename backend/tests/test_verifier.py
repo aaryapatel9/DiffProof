@@ -96,3 +96,9 @@ def test_filter_claim_retrieves_changed_bounds_before_comment():
         )[0]["id"]
         == "E002"
     )
+
+
+def test_test_code_alone_does_not_prove_implementation():
+    row = {"kind": "DIFF_HUNK", "path": "test/example.test.ts", "id": "E001"}
+    result = asyncio.run(verify(claim(), [row], {}, Fake()))
+    assert result.verdict == Verdict.INSUFFICIENT_EVIDENCE
