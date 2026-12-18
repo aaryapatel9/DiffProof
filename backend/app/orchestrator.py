@@ -41,26 +41,48 @@ async def build_report(
     total = len(batch.claims)
     progress("retrieving", 0, total)
     work = []
+    results = {}
+    methods = {}
     for claim in batch.claims:
         rule = check_claim(claim, snapshot)
-        work.append((claim, rule, [] if rule else retrieve(claim, snapshot)))
+        selected = [] if rule else retrieve(claim, snapshot)
+        direct = rule or verifier.local_check(claim, selected)
+        methods[claim.id] = "rule" if rule else "semantic"
+        if direct:
+            results[claim.id] = direct
+        else:
+            work.append((claim, selected))
     coverage = {**snapshot["coverage"], "warnings": batch.warnings}
     summary = {v.value.lower(): 0 for v in Verdict}
     summary.update(total_claims=total, verification_errors=0)
     claims = []
     cited = set()
-    progress("verifying", 0, total)
-    for claim, rule, selected in work:
+    progress("verifying", len(results), total)
+    groups = (
+        verifier.batches(work)
+        if getattr(provider, "supports_batches", False)
+        else ([pair] for pair in work)
+    )
+    if isinstance(provider, Groq):
+        provider.on_wait = lambda seconds: progress(
+            "waiting" if seconds else "verifying", len(results), total
+        )
+    for group in groups:
         try:
-            result = rule or await verifier.verify(
-                claim, selected, snapshot["coverage"], provider
+            results.update(
+                await verifier.verify_group(group, snapshot["coverage"], provider)
             )
         except ProviderError as exc:
+            results.update({claim.id: exc for claim, _ in group})
+        progress("verifying", len(results), total)
+    for claim in batch.claims:
+        result = results[claim.id]
+        if isinstance(result, ProviderError):
             summary["verification_errors"] += 1
             fields = {
                 "verification_status": "ERROR",
                 "verdict": None,
-                "reason": str(exc),
+                "reason": str(result),
                 "evidence_ids": [],
                 "limitations": [],
                 "recommended_action": None,
@@ -69,10 +91,7 @@ async def build_report(
             summary[result.verdict.value.lower()] += 1
             cited.update(result.evidence_ids)
             fields = {"verification_status": "OK", **result.model_dump(mode="json")}
-        claims.append(
-            {**claim.model_dump(), "method": "rule" if rule else "semantic", **fields}
-        )
-        progress("verifying", len(claims), total)
+        claims.append({**claim.model_dump(), "method": methods[claim.id], **fields})
     progress("finalizing", total, total)
     partial = bool(
         batch.warnings or summary["verification_errors"] or incomplete(coverage)
@@ -117,6 +136,8 @@ async def analyze(job_id: str, url: str | None, settings: Settings, progress: Ca
             "provider": "sample" if url is None else "groq",
             "model": getattr(provider, "model", None),
             "llm_calls": getattr(provider, "calls", 0),
+            "rate_limits": getattr(provider, "rate_limits", 0),
+            "wait_seconds": round(getattr(provider, "waited", 0), 2),
             "duration_ms": int((monotonic() - start) * 1000),
             "prompt_version": claim_extractor.PROMPT_VERSION,
             "verifier_version": verifier.PROMPT_VERSION,

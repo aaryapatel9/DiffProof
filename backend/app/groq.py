@@ -29,6 +29,8 @@ def seconds(value: str) -> float:
 
 
 class Groq:
+    supports_batches = True
+
     def __init__(self, settings: Settings, transport=None):
         if settings.llm_provider.lower() != "groq" or not settings.llm_api_key:
             raise ProviderError(
