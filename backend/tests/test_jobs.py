@@ -36,7 +36,10 @@ async def test_api():
         assert (await client.get(key + "/report.json")).status_code == 409
         await asyncio.sleep(0)
         job = (await client.get(key)).json()
-        assert job["status"] == "completed" and job["processed"] == 3
+        assert job["status"] == "completed" and job["processed"] == 5
+        assert job["report"]["summary"]["supported"] == 2
+        assert job["report"]["summary"]["not_verifiable"] == 1
+        assert job["report"]["evidence"][-1]["kind"] == "DIFF_HUNK"
         assert (await client.get(key + "/report.json")).json() == job["report"]
         md = (await client.get(key + "/report.md")).text
         for claim in job["report"]["claims"]:

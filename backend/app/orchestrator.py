@@ -6,8 +6,8 @@ from time import monotonic
 
 from . import claim_extractor, verifier
 from .config import Settings
+from .demo import DemoProvider, demo_snapshot
 from .groq import Groq, ProviderError
-from .inspect_claims import SampleProvider, sample
 from .provider import StructuredProvider
 from .retrieval import preview, retrieve
 from .rules import check_claim
@@ -104,8 +104,8 @@ async def analyze(job_id: str, url: str | None, settings: Settings, progress: Ca
     async with asyncio.timeout(settings.analysis_timeout_seconds):
         progress("fetching")
         if url is None:
-            provider = SampleProvider()
-            snapshot = sample()
+            provider = DemoProvider()
+            snapshot = demo_snapshot()
         else:
             provider = Groq(settings)
             snapshot = await fetch_snapshot(url, settings)
