@@ -84,8 +84,8 @@ def analyses(settings: Settings):
     router = APIRouter(prefix="/api/v1/analyses")
     jobs = Jobs(settings)
 
-    def queue(url):
-        key = jobs.submit(url)
+    def queue(url, retry=None):
+        key = jobs.submit(url, retry)
         if key is None:
             return error(429, "QUEUE_FULL", "Try again after a job completes.")
         return {"id": key, "status": "queued"}
@@ -101,6 +101,16 @@ def analyses(settings: Settings):
     @router.post("/sample", status_code=202)
     async def sample():
         return queue(None)
+
+    @router.post("/{key}/retry", status_code=202)
+    async def retry_failed(key: str):
+        jobs.prune()
+        if key not in jobs.records:
+            return error(404, "NOT_FOUND", "Unknown or expired analysis.")
+        state = jobs.retries.get(key)
+        if not state:
+            return error(409, "NO_FAILED_CLAIMS", "No failed claims to retry.")
+        return queue(state.snapshot["pr"]["pr_url"], state)
 
     @router.get("/{key}")
     async def status(key: str):

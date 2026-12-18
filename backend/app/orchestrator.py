@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Callable
+from dataclasses import dataclass
 from time import monotonic
 
 from . import claim_extractor, verifier
@@ -15,6 +16,15 @@ from .schemas import Verdict
 from .snapshot import fetch_snapshot
 
 DISCLAIMER = "Analysis covers only the collected evidence. It does not approve merging or guarantee security."
+
+
+@dataclass
+class RetryState:
+    snapshot: dict
+    batch: claim_extractor.ClaimBatch
+    finished: dict
+    methods: dict
+    remaining: list
 
 
 def incomplete(coverage: dict) -> bool:
@@ -35,15 +45,20 @@ async def build_report(
     provider: StructuredProvider,
     limit: int,
     progress: Callable,
+    retry: RetryState | None = None,
+    save_retry: Callable | None = None,
 ):
-    progress("extracting")
-    batch = await claim_extractor.extract_claims(snapshot, provider, limit)
+    if retry:
+        batch = retry.batch
+    else:
+        progress("extracting")
+        batch = await claim_extractor.extract_claims(snapshot, provider, limit)
     total = len(batch.claims)
     progress("retrieving", 0, total)
-    work = []
-    results = {}
-    methods = {}
-    for claim in batch.claims:
+    work = list(retry.remaining) if retry else []
+    results = dict(retry.finished) if retry else {}
+    methods = dict(retry.methods) if retry else {}
+    for claim in [] if retry else batch.claims:
         rule = check_claim(claim, snapshot)
         selected = [] if rule else retrieve(claim, snapshot)
         direct = rule or verifier.local_check(claim, selected)
@@ -67,10 +82,18 @@ async def build_report(
         provider.on_wait = lambda seconds: progress(
             "waiting" if seconds else "verifying", len(results), total
         )
+    deadline = getattr(provider, "deadline", None)
     for group in groups:
         try:
+            async with asyncio.timeout(
+                max(0, deadline - monotonic() - 1) if deadline else None
+            ):
+                results.update(
+                    await verifier.verify_group(group, snapshot["coverage"], provider)
+                )
+        except TimeoutError:
             results.update(
-                await verifier.verify_group(group, snapshot["coverage"], provider)
+                {claim.id: ProviderError("DEADLINE_EXCEEDED") for claim, _ in group}
             )
         except ProviderError as exc:
             results.update({claim.id: exc for claim, _ in group})
@@ -103,6 +126,31 @@ async def build_report(
             item = preview(row)
             item["source_url"] = row.get("source_url")
             evidence.append(item)
+    if summary["verification_errors"] and save_retry:
+        pending = [
+            (claim, rows)
+            for claim, rows in work
+            if isinstance(results[claim.id], ProviderError)
+        ]
+        keep = cited | {r["id"] for _, rows in pending for r in rows}
+        compact = {
+            **snapshot,
+            "pr": pr,
+            "evidence": [
+                {**preview(r), "source_url": r.get("source_url")}
+                for r in snapshot["evidence"]
+                if r["id"] in keep
+            ],
+        }
+        save_retry(
+            RetryState(
+                compact,
+                batch,
+                {k: v for k, v in results.items() if not isinstance(v, ProviderError)},
+                methods,
+                pending,
+            )
+        )
     return {
         "schema_version": "1.0",
         "id": job_id,
@@ -118,24 +166,33 @@ async def build_report(
     }
 
 
-async def analyze(job_id: str, url: str | None, settings: Settings, progress: Callable):
+async def analyze(
+    job_id: str,
+    url: str | None,
+    settings: Settings,
+    progress: Callable,
+    retry: RetryState | None = None,
+    save_retry: Callable | None = None,
+):
     start = monotonic()
     async with asyncio.timeout(settings.analysis_timeout_seconds):
-        progress("fetching")
+        progress("retrieving" if retry else "fetching")
         if url is None:
             provider = DemoProvider()
             snapshot = demo_snapshot()
         else:
             provider = Groq(settings)
-            snapshot = await fetch_snapshot(url, settings)
+            provider.deadline = start + settings.analysis_timeout_seconds
+            snapshot = retry.snapshot if retry else await fetch_snapshot(url, settings)
         report = await build_report(
-            job_id, snapshot, provider, settings.max_claims, progress
+            job_id, snapshot, provider, settings.max_claims, progress, retry, save_retry
         )
         report["synthetic"] = url is None
         report["telemetry"] = {
             "provider": "sample" if url is None else "groq",
             "model": getattr(provider, "model", None),
             "llm_calls": getattr(provider, "calls", 0),
+            "reused_claims": len(retry.finished) if retry else 0,
             "rate_limits": getattr(provider, "rate_limits", 0),
             "wait_seconds": round(getattr(provider, "waited", 0), 2),
             "duration_ms": int((monotonic() - start) * 1000),

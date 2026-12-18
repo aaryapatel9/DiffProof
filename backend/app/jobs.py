@@ -17,20 +17,23 @@ class Jobs:
         self.records = {}
         self.expires = {}
         self.tasks = set()
+        self.retries = {}
 
     def prune(self):
         now = monotonic()
         for key in list(self.expires):
             if self.expires[key] <= now:
                 del self.records[key], self.expires[key]
+                self.retries.pop(key, None)
 
-    def submit(self, url: str | None):
+    def submit(self, url: str | None, retry=None):
         self.prune()
         if len(self.records) >= 50:
             if not self.expires:
                 return None
             oldest = min(self.expires, key=self.expires.get)
             del self.records[oldest], self.expires[oldest]
+            self.retries.pop(oldest, None)
         key = str(uuid4())
         self.records[key] = {
             "id": key,
@@ -39,12 +42,12 @@ class Jobs:
             "processed": 0,
             "total": None,
         }
-        task = asyncio.create_task(self.execute(key, url))
+        task = asyncio.create_task(self.execute(key, url, retry))
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
         return key
 
-    async def execute(self, key, url):
+    async def execute(self, key, url, retry):
         job = self.records[key]
 
         def progress(stage, processed=0, total=None):
@@ -52,14 +55,22 @@ class Jobs:
 
         try:
             async with self.slots:
-                report = await analyze(key, url, self.settings, progress)
+
+                def save(state):
+                    self.retries[key] = state
+
+                report = await analyze(key, url, self.settings, progress, retry, save)
                 job.update(status=report["status"], stage="done", report=report)
         except Exception as exc:  # noqa: BLE001 - every background failure needs a terminal state
             code = "ANALYSIS_FAILED"
             if isinstance(exc, GitHubError):
                 code = str(exc)
             elif isinstance(exc, ProviderError):
-                code = "LLM_ERROR"
+                code = (
+                    "LLM_RATE_LIMITED"
+                    if str(exc) == "LLM_RATE_LIMITED"
+                    else "LLM_ERROR"
+                )
             elif isinstance(exc, TimeoutError):
                 code = "DEADLINE_EXCEEDED"
             job.update(

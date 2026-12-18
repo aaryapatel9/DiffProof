@@ -49,3 +49,34 @@ def test_partial_error():
     )
     assert result["claims"][1]["verdict"] is None
     assert [r["id"] for r in result["evidence"]] == ["E001"]
+
+
+def test_retry_only_failed_preserves_snapshot_and_success():
+    saved = []
+    original = asyncio.run(
+        build_report(
+            "one", sample(), Broken(), 12, lambda *args: None, save_retry=saved.append
+        )
+    )
+
+    class Recovered:
+        async def generate(self, *, system, payload, schema):
+            assert schema is not Extraction
+            assert payload["statement"] == "Reduced latency by 40%."
+            return schema.model_validate_json(
+                '{"verdict":"INSUFFICIENT_EVIDENCE","reason":"No benchmark","evidence_ids":[],"limitations":[],"recommended_action":null}'
+            )
+
+    state = saved[0]
+    assert "body" not in state.snapshot["pr"]
+    assert len(state.remaining) == 1
+    result = asyncio.run(
+        build_report(
+            "two", state.snapshot, Recovered(), 12, lambda *args: None, retry=state
+        )
+    )
+    assert result["claims"][0] == original["claims"][0]
+    assert result["snapshot_id"] == original["snapshot_id"]
+    assert result["summary"]["verification_errors"] == 0
+    assert result["evidence"] == original["evidence"]
+    assert original["claims"][1]["verdict"] is None
