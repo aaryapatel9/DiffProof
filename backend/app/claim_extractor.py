@@ -88,6 +88,11 @@ async def extract_claims(
         seen.add(key)
         if len(claims) == limit:
             break
+        if re.match(
+            r"(?i)^(?:this pr )?(?:added|adds|introduced|introduces) (?:\d+ )?(?:(?:unit|regression|integration|new) )*tests?\b",
+            claim.statement.strip(),
+        ):
+            claim = claim.model_copy(update={"category": "TESTING"})
         claims.append(
             LocatedClaim(
                 **claim.model_dump(), id=f"C{len(claims) + 1:03}", source_offset=offset

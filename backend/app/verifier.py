@@ -90,7 +90,9 @@ def validate_result(claim, selected, limits, result):
         "SECURITY",
         "PERFORMANCE",
     } and all(
-        re.search(r"(?:^|[./_-])(?:tests?|spec)(?:[./_-]|$)", r.get("path", ""), re.IGNORECASE)
+        re.search(
+            r"(?:^|[./_-])(?:tests?|spec)(?:[./_-]|$)", r.get("path", ""), re.IGNORECASE
+        )
         for r in cited
     ):
         return insufficient(
@@ -102,6 +104,17 @@ def validate_result(claim, selected, limits, result):
         return insufficient(
             "A test change does not establish execution or measured coverage."
         )
+    if result.verdict == Verdict.SUPPORTED:
+        if re.search(r"(?i)\b\d+ (?:\w+ ){0,2}tests?\b", claim.statement):
+            return insufficient(
+                "Selected excerpts cannot establish an exact total of added tests."
+            )
+        if claim.statement.count(",") >= 2 and re.search(
+            r"(?i)\b(preserv\w*|unchanged|retain\w*)\b", claim.statement
+        ):
+            return insufficient(
+                "This statement combines several preservation claims that need separate verification."
+            )
     return result
 
 

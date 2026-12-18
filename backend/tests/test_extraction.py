@@ -76,3 +76,9 @@ def test_upstream_quotes_are_excluded_without_shifting_offsets():
     assert provider.payload["body"].strip() == "Added tests"
     assert len(result.claims) == 1
     assert result.claims[0].source_offset == body.index("Added tests")
+
+
+def test_regression_test_addition_overrides_bug_label():
+    text = "Added 18 regression tests covering timezone boundaries."
+    result = extract(text, Fake(claim(text).model_copy(update={"category": "BUG_FIX"})))
+    assert result.claims[0].category == "TESTING"

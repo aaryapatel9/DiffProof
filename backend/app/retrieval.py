@@ -1,5 +1,6 @@
 """Deterministic lexical retrieval. Only small, redacted previews leave the process."""
 
+import itertools
 import re
 
 from .claim_extractor import redact
@@ -77,6 +78,12 @@ def preview(row: dict) -> dict:
 
 def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
     query = tokens(claim.statement)
+    words = re.findall(r"[a-z]{3,}", claim.statement.lower())
+    phrases = {
+        a + b.rstrip("s")
+        for a, b in itertools.pairwise(words)
+        if a not in _STOP and b not in _STOP
+    }
     ranked = []
     for row in snapshot["evidence"]:
         kind = row["kind"]
@@ -93,6 +100,10 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
             score = len(query & tokens(path)) + code_score(
                 query, row.get("excerpt", "")[:2000]
             )
+            identifiers = re.sub(
+                "[^a-z]+", " ", row.get("excerpt", "")[:2000].lower().replace("_", "")
+            )
+            score += 10 * sum(phrase in identifiers for phrase in phrases)
             if path and path in claim.statement:
                 score += 6
             if tokens(path) & {"test", "tests", "spec"}:
@@ -109,7 +120,10 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
             "SECURITY",
             "PERFORMANCE",
         }
-        ranked.append(((prefer_implementation and is_test, -score), row["id"], row))
+        secondary = (prefer_implementation and is_test) or (
+            claim.category == "TESTING" and not is_test
+        )
+        ranked.append(((secondary, -score), row["id"], row))
     selected = {}
     for _, key, row in sorted(ranked, key=lambda item: item[:2]):
         if key not in selected:

@@ -102,3 +102,13 @@ def test_test_code_alone_does_not_prove_implementation():
     row = {"kind": "DIFF_HUNK", "path": "test/example.test.ts", "id": "E001"}
     result = asyncio.run(verify(claim(), [row], {}, Fake()))
     assert result.verdict == Verdict.INSUFFICIENT_EVIDENCE
+
+
+@pytest.mark.parametrize(
+    "statement", ["Added 18 regression tests", "Preserved forks, branches, and tags"]
+)
+def test_unproven_totals_and_compounds(statement):
+    result = asyncio.run(
+        verify(claim(statement), [{"id": "E001", "kind": "DIFF_HUNK"}], {}, Fake())
+    )
+    assert result.verdict == Verdict.INSUFFICIENT_EVIDENCE
