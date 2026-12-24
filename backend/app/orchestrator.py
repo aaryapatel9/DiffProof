@@ -10,6 +10,7 @@ from .config import Settings
 from .demo import DemoProvider, demo_snapshot
 from .groq import Groq, ProviderError
 from .provider import StructuredProvider
+from .reconsider import reconsider
 from .retrieval import preview, retrieve
 from .rules import check_claim
 from .schemas import Verdict
@@ -83,7 +84,10 @@ async def build_report(
             "waiting" if seconds else "verifying", len(results), total
         )
     deadline = getattr(provider, "deadline", None)
+    seen = {}
     for group in groups:
+        for claim, selected in group:
+            seen[claim.id] = {row["id"] for row in selected}
         try:
             async with asyncio.timeout(
                 max(0, deadline - monotonic() - 1) if deadline else None
@@ -98,6 +102,9 @@ async def build_report(
         except ProviderError as exc:
             results.update({claim.id: exc for claim, _ in group})
         progress("verifying", len(results), total)
+    reviewed = []
+    if isinstance(provider, Groq) and not retry:
+        reviewed = await reconsider(snapshot, work, seen, results, provider, progress)
     for claim in batch.claims:
         result = results[claim.id]
         if isinstance(result, ProviderError):
@@ -160,6 +167,7 @@ async def build_report(
         "retrieved_at": snapshot.get("retrieved_at"),
         "coverage": coverage,
         "summary": summary,
+        "second_pass": reviewed,
         "claims": claims,
         "evidence": evidence,
         "disclaimer": DISCLAIMER,

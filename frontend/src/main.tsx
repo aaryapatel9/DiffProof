@@ -28,6 +28,7 @@ const stages: Record<string, string> = {
   extracting: "Extracting claims",
   retrieving: "Finding evidence",
   verifying: "Verifying claims",
+  reviewing: "Checking additional evidence for unresolved claims",
   waiting:
     "Waiting for Groq quota to reset. Verification will resume automatically",
   finalizing: "Preparing report",
