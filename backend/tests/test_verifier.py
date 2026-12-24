@@ -139,3 +139,18 @@ def test_preservation_ranks_subject_and_related_test():
         r["id"]
         for r in retrieve(claim("Preserved organization filtering"), {"evidence": rows})
     ] == ["E002", "E003"]
+
+
+def test_distinguish_output_field_from_preserved_operation():
+    row = {
+        "id": "E001",
+        "kind": "SOURCE_CONTEXT",
+        "excerpt": "+if (date < start) continue;\n repo: item.repository",
+    }
+    c = claim("Preserved repository filtering")
+    assert (
+        asyncio.run(verify(c, [row], {}, Fake())).verdict
+        == Verdict.INSUFFICIENT_EVIDENCE
+    )
+    row["excerpt"] = " if (item.repo !== repo) continue;\n+log(item)"
+    assert asyncio.run(verify(c, [row], {}, Fake())).verdict == Verdict.SUPPORTED

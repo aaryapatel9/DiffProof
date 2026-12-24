@@ -128,6 +128,15 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
                 "[^a-z]+", " ", row.get("excerpt", "")[:2000].lower().replace("_", "")
             )
             score += 22 * sum(phrase in identifiers for phrase in phrases)
+            # Prefer distinctive API names and key identifiers over incidental
+            # mentions of inputs shared by many sections.
+            if any(
+                name.lower() in identifiers
+                for name in re.findall(r"`(\w+)`", claim.statement)
+            ):
+                score += 25
+            if "key" in query and "key" in tokens(row.get("excerpt", "")):
+                score += 15
             if preserve:
                 matches = specific & tokens(row.get("excerpt", ""))
                 if not matches:
