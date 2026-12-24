@@ -3,6 +3,7 @@
 import re
 
 from .schemas import Claim, Verdict, Verification
+from .test_inventory import COUNT
 
 _FAILURES = {"failure", "timed_out", "startup_failure", "action_required", "cancelled"}
 
@@ -23,6 +24,24 @@ def _normalize(text: str) -> str:
 
 def check_claim(claim: Claim, snapshot: dict) -> Verification | None:
     text = _normalize(claim.source_quote)
+    count_match = COUNT.fullmatch(_normalize(claim.statement))
+    if (
+        count_match
+        and COUNT.match(text)
+        and COUNT.match(text)[0].lower() == count_match[0].lower()
+    ):
+        inventories = [r for r in snapshot["evidence"] if r["kind"] == "TEST_INVENTORY"]
+        actual = sum(r["cases"] for r in inventories)
+        if inventories and actual == int(count_match[1]):
+            return Verification(
+                verdict=Verdict.SUPPORTED,
+                reason=f"Found {actual} static test cases including literal table rows in new test files.",
+                evidence_ids=[r["id"] for r in inventories],
+                limitations=[
+                    "Static count only. Execution, coverage and regression effectiveness were not measured."
+                ],
+                recommended_action=None,
+            )
     # Do not turn a model paraphrase into a stronger factual assertion.
     if text != _normalize(claim.statement):
         return None
