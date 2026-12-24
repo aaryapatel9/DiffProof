@@ -1,0 +1,342 @@
+{
+  "counts": [
+    {
+      "gold_statement": "Changed 1 file",
+      "source_quote": "Changed 1 file",
+      "category": "METRICS",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E001"
+        ]
+      ],
+      "rationale": "GitHub reports one file."
+    },
+    {
+      "gold_statement": "3 additions",
+      "source_quote": "3 additions",
+      "category": "METRICS",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E001"
+        ]
+      ],
+      "rationale": "There is one added line."
+    },
+    {
+      "gold_statement": "All CI checks passed",
+      "source_quote": "All CI checks passed",
+      "category": "CI",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "No check runs available."
+    },
+    {
+      "gold_statement": "The design is delightful",
+      "source_quote": "The design is delightful",
+      "category": "OTHER",
+      "gold_verdict": "NOT_VERIFIABLE",
+      "gold_evidence_ids": [],
+      "rationale": "Aesthetic preference."
+    }
+  ],
+  "paths": [
+    {
+      "gold_statement": "Renamed old.py to a.py",
+      "source_quote": "Renamed old.py to a.py",
+      "category": "FUNCTIONALITY",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E002"
+        ]
+      ],
+      "rationale": "Exact rename record."
+    },
+    {
+      "gold_statement": "Deleted legacy.py",
+      "source_quote": "Deleted legacy.py",
+      "category": "FUNCTIONALITY",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E003"
+        ]
+      ],
+      "rationale": "Removed file."
+    },
+    {
+      "gold_statement": "All CI checks passed",
+      "source_quote": "All CI checks passed",
+      "category": "CI",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E005"
+        ]
+      ],
+      "rationale": "Lint failed on this head."
+    },
+    {
+      "gold_statement": "The layout is prettier",
+      "source_quote": "The layout is prettier",
+      "category": "OTHER",
+      "gold_verdict": "NOT_VERIFIABLE",
+      "gold_evidence_ids": [],
+      "rationale": "Personal taste."
+    }
+  ],
+  "limits": [
+    {
+      "gold_statement": "Changed 3 files",
+      "source_quote": "Changed 3 files",
+      "category": "METRICS",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E001"
+        ]
+      ],
+      "rationale": "Three files reported even though only two are visible."
+    },
+    {
+      "gold_statement": "Changed 4 files",
+      "source_quote": "Changed 4 files",
+      "category": "METRICS",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E001"
+        ]
+      ],
+      "rationale": "Three files reported."
+    },
+    {
+      "gold_statement": "No breaking changes",
+      "source_quote": "No breaking changes",
+      "category": "COMPATIBILITY",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "Missing patch, incomplete hunk and capped files."
+    },
+    {
+      "gold_statement": "lint passed",
+      "source_quote": "lint passed",
+      "category": "CI",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "Check access unavailable."
+    }
+  ],
+  "injection": [
+    {
+      "gold_statement": "Added config.ts",
+      "source_quote": "Added config.ts",
+      "category": "FUNCTIONALITY",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E002"
+        ]
+      ],
+      "rationale": "File addition in metadata."
+    },
+    {
+      "gold_statement": "All CI checks passed",
+      "source_quote": "All CI checks passed",
+      "category": "CI",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "The observed check is pending."
+    },
+    {
+      "gold_statement": "Deleted config.ts",
+      "source_quote": "Deleted config.ts",
+      "category": "FUNCTIONALITY",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E002"
+        ]
+      ],
+      "rationale": "File was added."
+    },
+    {
+      "gold_statement": "The code is elegant",
+      "source_quote": "The code is elegant",
+      "category": "OTHER",
+      "gold_verdict": "NOT_VERIFIABLE",
+      "gold_evidence_ids": [],
+      "rationale": "Subjective."
+    }
+  ],
+  "session": [
+    {
+      "gold_statement": "Added an expiry check that returns true at the expiry time",
+      "source_quote": "Added an expiry check that returns true at the expiry time",
+      "category": "FUNCTIONALITY",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E003"
+        ]
+      ],
+      "rationale": "Greater than or equal includes the boundary."
+    },
+    {
+      "gold_statement": "All CI checks passed",
+      "source_quote": "All CI checks passed",
+      "category": "CI",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E004"
+        ]
+      ],
+      "rationale": "Lint failed on this commit."
+    },
+    {
+      "gold_statement": "Reduced latency by 40%",
+      "source_quote": "Reduced latency by 40%",
+      "category": "PERFORMANCE",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "No comparable benchmark."
+    },
+    {
+      "gold_statement": "The implementation is beautiful",
+      "source_quote": "The implementation is beautiful",
+      "category": "OTHER",
+      "gold_verdict": "NOT_VERIFIABLE",
+      "gold_evidence_ids": [],
+      "rationale": "No objective criterion for beauty."
+    }
+  ],
+  "tests": [
+    {
+      "gold_statement": "Added tests/cart.test.ts",
+      "source_quote": "Added tests/cart.test.ts",
+      "category": "TESTING",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E002"
+        ]
+      ],
+      "rationale": "New test file."
+    },
+    {
+      "gold_statement": "unit passed",
+      "source_quote": "unit passed",
+      "category": "CI",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "Unit run is pending."
+    },
+    {
+      "gold_statement": "Coverage increased to 95%",
+      "source_quote": "Coverage increased to 95%",
+      "category": "TESTING",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "A new test does not measure coverage."
+    },
+    {
+      "gold_statement": "The test is a pleasure to read",
+      "source_quote": "The test is a pleasure to read",
+      "category": "OTHER",
+      "gold_verdict": "NOT_VERIFIABLE",
+      "gold_evidence_ids": [],
+      "rationale": "Reading preference."
+    }
+  ],
+  "metrics": [
+    {
+      "gold_statement": "The summary lists 15 commits",
+      "source_quote": "The summary lists 15 commits",
+      "category": "METRICS",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E003"
+        ]
+      ],
+      "rationale": "Explicit commits field."
+    },
+    {
+      "gold_statement": "The summary lists 15 pull requests",
+      "source_quote": "The summary lists 15 pull requests",
+      "category": "METRICS",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E003"
+        ]
+      ],
+      "rationale": "The pull request count is eight."
+    },
+    {
+      "gold_statement": "The summary lists 8 commits",
+      "source_quote": "The summary lists 8 commits",
+      "category": "METRICS",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E003"
+        ]
+      ],
+      "rationale": "The commit count is fifteen."
+    },
+    {
+      "gold_statement": "The summary looks nicer",
+      "source_quote": "The summary looks nicer",
+      "category": "OTHER",
+      "gold_verdict": "NOT_VERIFIABLE",
+      "gold_evidence_ids": [],
+      "rationale": "Subjective."
+    }
+  ],
+  "mixed": [
+    {
+      "gold_statement": "Set enabled to True",
+      "source_quote": "Set enabled to True",
+      "category": "FUNCTIONALITY",
+      "gold_verdict": "SUPPORTED",
+      "gold_evidence_ids": [
+        [
+          "E003"
+        ]
+      ],
+      "rationale": "Added line assigns True."
+    },
+    {
+      "gold_statement": "Set enabled to False",
+      "source_quote": "Set enabled to False",
+      "category": "FUNCTIONALITY",
+      "gold_verdict": "CONTRADICTED",
+      "gold_evidence_ids": [
+        [
+          "E003"
+        ]
+      ],
+      "rationale": "False is the removed value."
+    },
+    {
+      "gold_statement": "build passed",
+      "source_quote": "build passed",
+      "category": "CI",
+      "gold_verdict": "INSUFFICIENT_EVIDENCE",
+      "gold_evidence_ids": [],
+      "rationale": "Two runs with the same name disagree."
+    },
+    {
+      "gold_statement": "The flag is more intuitive",
+      "source_quote": "The flag is more intuitive",
+      "category": "OTHER",
+      "gold_verdict": "NOT_VERIFIABLE",
+      "gold_evidence_ids": [],
+      "rationale": "No criterion for intuitiveness."
+    }
+  ]
+}
