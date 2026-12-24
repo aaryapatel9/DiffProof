@@ -17,6 +17,26 @@ test("failed jobs stop polling with an actionable error", async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 const url = "https://github.com/a/demo/pull/123";
+test("GitHub cooldown gives a local retry time and token advice only for anonymous users", async () => {
+  const id = "a".repeat(36);
+  const retry = Math.floor(Date.now() / 1000) + 900;
+  for (const authenticated of [true, false]) {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        id,
+        status: "failed",
+        error: { code: "GITHUB_RATE_LIMITED", retry_at: retry, authenticated },
+      }),
+    );
+    const result = poll(id, new AbortController().signal, vi.fn());
+    await expect(result).rejects.toThrow(
+      new Date(retry * 1000).toLocaleTimeString(),
+    );
+    await expect(result).rejects.toThrow(
+      authenticated ? /^((?!GITHUB_TOKEN).)*$/ : /GITHUB_TOKEN/,
+    );
+  }
+});
 test("accept public PR paths only", () => {
   expect(validURL(url + "?q=a#files")).toBe(true);
   for (const bad of [

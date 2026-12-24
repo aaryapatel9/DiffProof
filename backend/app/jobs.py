@@ -1,7 +1,7 @@
 """Single-event-loop, process-local job registry."""
 
 import asyncio
-from time import monotonic
+from time import monotonic, time
 from uuid import uuid4
 
 from .config import Settings
@@ -18,6 +18,7 @@ class Jobs:
         self.expires = {}
         self.tasks = set()
         self.retries = {}
+        self.github_retry_at = 0
 
     def prune(self):
         now = monotonic()
@@ -55,6 +56,8 @@ class Jobs:
 
         try:
             async with self.slots:
+                if url and not retry and time() < self.github_retry_at:
+                    raise GitHubError("GITHUB_RATE_LIMITED", self.github_retry_at)
 
                 def save(state):
                     self.retries[key] = state
@@ -83,5 +86,11 @@ class Jobs:
                     not in {"PR_NOT_FOUND_OR_PRIVATE", "SOURCE_TOO_LARGE"},
                 },
             )
+            if code == "GITHUB_RATE_LIMITED" and exc.retry_at:
+                self.github_retry_at = max(self.github_retry_at, exc.retry_at)
+                job["error"].update(
+                    retry_at=self.github_retry_at,
+                    authenticated=bool(self.settings.github_token),
+                )
         finally:
             self.expires[key] = monotonic() + 3600

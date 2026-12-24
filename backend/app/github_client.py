@@ -1,6 +1,8 @@
 import asyncio
 import json
 import re
+from math import ceil
+from time import time
 
 import httpx
 
@@ -11,6 +13,25 @@ from .urls import parse_pr_url
 class GitHubError(Exception):
     """Only expose stable error codes to callers."""
 
+    def __init__(self, code, retry_at=None):
+        super().__init__(code)
+        self.retry_at = retry_at
+
+
+def retry_time(headers):
+    now = ceil(time())
+    retry = headers.get("retry-after", "")
+    reset = headers.get("x-ratelimit-reset", "")
+    deadlines = []
+    if re.fullmatch(r"[0-9]{1,5}", retry):
+        deadlines.append(now + int(retry))
+    if headers.get("x-ratelimit-remaining") == "0" and re.fullmatch(
+        r"[0-9]{1,10}", reset
+    ):
+        deadlines.append(int(reset))
+    deadline = max(deadlines, default=0)
+    return deadline if now < deadline <= now + 86400 else now + 60
+
 
 class GitHub:
     def __init__(self, url: str, settings: Settings, transport=None):
@@ -18,6 +39,7 @@ class GitHub:
         self.url = ref.url
         self.pull = f"pulls/{ref.number}"
         self.settings = settings
+        self.retry_at = 0
         headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": settings.github_api_version or "2026-03-10",
@@ -35,6 +57,8 @@ class GitHub:
         )
 
     async def get(self, path: str, **params):
+        if self.retry_at > time():
+            raise GitHubError("GITHUB_RATE_LIMITED", self.retry_at)
         if not path.startswith(("pulls/", "commits/")) and not re.fullmatch(
             r"git/blobs/[a-f0-9]{40}", path
         ):
@@ -63,9 +87,10 @@ class GitHub:
                             or response.headers.get("x-ratelimit-remaining") == "0"
                         )
                     ):
-                        error = "GITHUB_RATE_LIMITED"
-                        if status == 403 and not retry:
-                            raise GitHubError(error)
+                        self.retry_at = retry_time(response.headers)
+                        raise GitHubError("GITHUB_RATE_LIMITED", self.retry_at)
+                    elif status == 401:
+                        raise GitHubError("GITHUB_UNAUTHORIZED")
                     elif status in (403, 404):
                         raise GitHubError("PR_NOT_FOUND_OR_PRIVATE")
                     elif status < 500:

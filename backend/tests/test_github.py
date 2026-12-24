@@ -38,6 +38,7 @@ async def test_paging():
     "code,headers,error",
     [
         (403, {}, "PR_NOT_FOUND_OR_PRIVATE"),
+        (401, {}, "GITHUB_UNAUTHORIZED"),
         (403, {"x-ratelimit-remaining": "0"}, "GITHUB_RATE_LIMITED"),
         (302, {"Location": "https://example.com"}, "GITHUB_UNAVAILABLE"),
         (200, {}, "SOURCE_TOO_LARGE"),
@@ -52,6 +53,31 @@ async def test_errors(code, headers, error):
     async with api.client:
         with pytest.raises(GitHubError, match=error):
             await api.metadata()
+
+
+@pytest.mark.parametrize(
+    "headers,deadline",
+    [
+        ({"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1500"}, 1500),
+        ({"retry-after": "120"}, 1120),
+        ({"retry-after": "invalid"}, 1060),
+    ],
+)
+async def test_cooldown(monkeypatch, headers, deadline):
+    monkeypatch.setattr("app.github_client.time", lambda: 1000)
+    calls = []
+
+    def limited(request):
+        calls.append(request)
+        return httpx.Response(429, headers=headers)
+
+    api = github(limited)
+    async with api.client:
+        for _ in range(2):
+            with pytest.raises(GitHubError) as error:
+                await api.metadata()
+            assert error.value.retry_at == deadline
+    assert len(calls) == 1
 
 
 async def test_retries(monkeypatch):

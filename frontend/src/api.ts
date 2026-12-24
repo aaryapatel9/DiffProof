@@ -57,7 +57,12 @@ export interface Job {
   processed: number;
   total: number | null;
   report?: Report;
-  error?: { message: string; code: string };
+  error?: {
+    message: string;
+    code: string;
+    retry_at?: number;
+    authenticated?: boolean;
+  };
 }
 export function validURL(value: string) {
   const match =
@@ -122,7 +127,9 @@ export const errors: Record<string, string> = {
   PR_NOT_FOUND_OR_PRIVATE:
     "This pull request is private or could not be found.",
   GITHUB_RATE_LIMITED:
-    "GitHub rate limit reached. Try later or configure a read-only GitHub token on the backend.",
+    "GitHub rate limit reached. Wait a minute before retrying.",
+  GITHUB_UNAUTHORIZED:
+    "GitHub rejected the token. Check GITHUB_TOKEN in backend/.env and restart the backend.",
   LLM_ERROR:
     "The AI provider could not complete extraction. Check the backend key and provider quota.",
   SNAPSHOT_CHANGED:
@@ -137,6 +144,21 @@ export async function poll(
   if (!/^[\da-f-]{36}$/i.test(id)) throw new Error("Invalid analysis ID.");
   while (true) {
     const job = await request("/" + id, { signal });
+    if (
+      job.status === "failed" &&
+      job.error?.code === "GITHUB_RATE_LIMITED" &&
+      job.error.retry_at
+    ) {
+      const retry = new Date(job.error.retry_at * 1000);
+      const when =
+        retry.getTime() > Date.now()
+          ? "Retry after " + retry.toLocaleTimeString() + " local time."
+          : "The wait is over. Run the analysis again.";
+      const hint = job.error.authenticated
+        ? ""
+        : " For a higher limit, set a read-only GITHUB_TOKEN in backend/.env and restart the backend.";
+      throw new Error("GitHub rate limit reached. " + when + hint);
+    }
     if (job.status === "failed")
       throw new Error(
         errors[job.error?.code || ""] ||

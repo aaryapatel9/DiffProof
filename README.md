@@ -84,6 +84,12 @@ Append `--full` to include the description, patch lines, file metadata and indiv
 check runs. The output can contain untrusted source text. Review it before sharing.
 The collector only reads GitHub data. It never clones the repository or runs PR code.
 An optional read-only `GITHUB_TOKEN` in `backend/.env` can increase the request limit.
+Use a [fine-grained token](https://github.com/settings/personal-access-tokens/new)
+with public repositories only and no write permissions. Restart the backend
+after setting it. Keep credentials out of frontend files and commits.
+GitHub counts several requests per PR. If throttled, DiffProof displays the
+local retry time and pauses new GitHub fetches in that backend process.
+The sample remains available. Run the analysis again after the indicated time.
 
 Check the head SHA and coverage before interpreting a snapshot. File list completeness
 and patch availability are separate. Empty or unavailable checks leave CI success

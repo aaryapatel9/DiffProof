@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from app.config import Settings
+from app.github_client import GitHubError
 from app.jobs import Jobs
 from app.main import create_app
 from app.routes import markdown
@@ -12,6 +13,36 @@ from app.routes import markdown
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_quota_skips_live_requests_until_reset(monkeypatch):
+    calls = []
+    now = 100
+
+    async def analyze(key, url, *args):
+        calls.append(url)
+        if url:
+            raise GitHubError("GITHUB_RATE_LIMITED", 150)
+        return {"status": "completed"}
+
+    monkeypatch.setattr("app.jobs.analyze", analyze)
+    monkeypatch.setattr("app.jobs.time", lambda: now)
+    jobs = Jobs(Settings(_env_file=None, github_token=None))
+
+    async def run(url):
+        key = jobs.submit(url)
+        await asyncio.gather(*jobs.tasks)
+        return jobs.records[key]
+
+    for _ in range(2):
+        error = (await run("live"))["error"]
+        assert error["retry_at"] == 150 and not error["authenticated"]
+    assert (await run(None))["status"] == "completed"
+    assert calls == ["live", None]
+    now = 151
+    await run("live")
+    assert calls == ["live", None, "live"]
 
 
 @pytest.mark.anyio
