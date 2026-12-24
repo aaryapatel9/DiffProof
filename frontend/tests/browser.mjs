@@ -6,12 +6,22 @@ const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "chrome",
 });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ colorScheme: "light" });
   const failures = [];
   page.on("pageerror", (e) => failures.push(e.message));
   const field = page.getByRole("textbox");
   const submit = page.getByRole("button", { name: "Analyze PR" });
   await page.goto("http://127.0.0.1:5173/");
+  await page.getByText("Synthetic data").waitFor();
+  await page.getByLabel("Switch to dark mode").click();
+  await page.reload();
+  await page.getByLabel("Switch to light mode").waitFor();
+  assert.equal(
+    await page
+      .locator("html")
+      .evaluate((el) => getComputedStyle(el).colorScheme),
+    "dark",
+  );
   await page.getByText("Synthetic data").waitFor();
   await field.fill("https://github.com/a/b/issues/1");
   await submit.click();
@@ -26,13 +36,14 @@ try {
   await page.getByLabel("Filter by verdict").selectOption("ALL");
   await page.locator(".claim summary").first().click();
   await page.locator("pre").first().waitFor();
-  for (const width of [360, 768, 1280]) {
+  for (const width of [320, 360, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth),
       width,
     );
   }
+  await page.getByLabel("Switch to light mode").click();
   for (const format of ["Markdown", "JSON"]) {
     await page.locator(".exports summary").click();
     const downloaded = page.waitForEvent("download");

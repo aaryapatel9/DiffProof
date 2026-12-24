@@ -3,12 +3,12 @@
 }
 :root {
   font-family: "Inter Variable", sans-serif;
-  color: #152326;
-  background: #f7f9f9;
+  color: light-dark(#152326, #e7f2f1);
+  background: light-dark(#f7f9f9, #0e161b);
   font-size: 14px;
-  --muted: #596970;
-  --line: #dde4e4;
-  --ink: #08775e;
+  --muted: light-dark(#596970, #a8babc);
+  --line: light-dark(#dde4e4, #304147);
+  --ink: light-dark(#08775e, #53dcb3);
 }
 body {
   min-width: 320px;
@@ -51,9 +51,9 @@ nav {
 button,
 .exports summary,
 select {
-  border: 1px solid #d6dede;
+  border: 1px solid light-dark(#d6dede, #405357);
   border-radius: 8px;
-  background: white;
+  background: light-dark(white, #172328);
   font-size: 13px;
   font-weight: 550;
   min-height: 36px;
@@ -64,7 +64,7 @@ select {
 button:hover,
 select:hover,
 .exports summary:hover {
-  background: #eff5f4;
+  background: light-dark(#eff5f4, #23363c);
 }
 a:hover,
 .plain:hover {
@@ -97,7 +97,7 @@ svg[width="24"] {
   margin: auto;
 }
 header {
-  background: white;
+  background: light-dark(white, #172328);
   border-bottom: 1px solid var(--line);
 }
 nav {
@@ -105,14 +105,14 @@ nav {
   gap: 28px;
   font-weight: 540;
   font-size: 13px;
-  color: #415158;
+  color: light-dark(#415158, #c4d3d6);
 }
 .brand {
   margin-right: auto;
   font-size: 22px;
   font-weight: 750;
   letter-spacing: -1px;
-  color: #152326;
+  color: light-dark(#152326, #e7f2f1);
   gap: 7px;
 }
 .plain {
@@ -168,8 +168,8 @@ form {
   display: flex;
   align-items: center;
   padding: 7px;
-  background: white;
-  border: 1px solid #cad6d5;
+  background: light-dark(white, #172328);
+  border: 1px solid light-dark(#cad6d5, #465c60);
   border-radius: 13px;
   box-shadow:
     0 3px 7px #12343108,
@@ -183,7 +183,7 @@ form:focus-within {
   flex: 1;
   min-width: 0;
   padding-left: 11px;
-  color: #64747a;
+  color: light-dark(#64747a, #a8babc);
   gap: 12px;
 }
 input {
@@ -193,14 +193,14 @@ input {
   outline: 0 !important;
   background: none;
   font-size: 15px;
-  color: #172525;
+  color: light-dark(#172525, #e7f2f1);
 }
 input::placeholder {
-  color: #748288;
+  color: light-dark(#748288, #9eafb2);
 }
 .primary {
   background: var(--ink);
-  color: white;
+  color: light-dark(white, #08251f);
   height: 44px;
   padding: 0 19px;
   font-size: 14px;
@@ -208,7 +208,7 @@ input::placeholder {
   gap: 12px;
 }
 .primary:hover {
-  background: #075f4c;
+  background: light-dark(#075f4c, #7cebc9);
 }
 small {
   font-size: 12px;
@@ -217,10 +217,10 @@ small {
 }
 .hero small {
   margin: 12px 1px 0;
-  color: #647278;
+  color: light-dark(#647278, #a8babc);
 }
 .hero p[role="alert"] {
-  color: #ad2a33;
+  color: light-dark(#ad2a33, #ff929e);
   font-size: 13px;
   margin: 10px 0;
 }
@@ -237,8 +237,8 @@ h2 {
   font-weight: 680;
 }
 .sample {
-  color: #56646b;
-  background: #edf0f1;
+  color: light-dark(#56646b, #c4d3d6);
+  background: light-dark(#edf0f1, #25353d);
   border-radius: 6px;
   font-weight: 540;
   font-size: 12px;
@@ -262,7 +262,7 @@ h2 {
   position: absolute;
   top: calc(100% + 7px);
   right: 0;
-  background: white;
+  background: light-dark(white, #172328);
   border: 1px solid var(--line);
   padding: 6px;
   border-radius: 10px;
@@ -276,12 +276,12 @@ h2 {
 }
 .exports a:hover,
 .claim summary:hover {
-  background: #f6faf9;
+  background: light-dark(#f6faf9, #1d3035);
 }
 .panel {
-  border: 1px solid #d9e1e1;
+  border: 1px solid light-dark(#d9e1e1, #304147);
   box-shadow: 0 2px 5px #243f3d05;
-  background: white;
+  background: light-dark(white, #172328);
   border-radius: 15px;
 }
 .overview {
@@ -293,7 +293,7 @@ h2 {
 .branch {
   width: 44px;
   height: 44px;
-  background: #e5f6f0;
+  background: light-dark(#e5f6f0, #153d35);
   border-radius: 11px;
   color: var(--ink);
   display: grid;
@@ -348,24 +348,24 @@ h3 {
   margin-top: 22px;
 }
 .green {
-  --fg: #087558;
-  --bg: #eaf8f2;
-  --bd: #ccebdd;
+  --fg: light-dark(#087558, #69e0b7);
+  --bg: light-dark(#eaf8f2, #12362f);
+  --bd: light-dark(#ccebdd, #225348);
 }
 .red {
-  --fg: #ba3946;
-  --bg: #fff1f1;
-  --bd: #f6d8db;
+  --fg: light-dark(#ba3946, #ff9ba5);
+  --bg: light-dark(#fff1f1, #3e232d);
+  --bd: light-dark(#f6d8db, #66313e);
 }
 .amber {
-  --fg: #965708;
-  --bg: #fff7e6;
-  --bd: #f5e4bc;
+  --fg: light-dark(#965708, #ffcb78);
+  --bg: light-dark(#fff7e6, #392f1e);
+  --bd: light-dark(#f5e4bc, #635033);
 }
 .gray {
-  --fg: #546278;
-  --bg: #f1f4f8;
-  --bd: #dfe5ee;
+  --fg: light-dark(#546278, #bfd0e5);
+  --bg: light-dark(#f1f4f8, #243141);
+  --bd: light-dark(#dfe5ee, #384c63);
 }
 .stat,
 .badge,
@@ -408,7 +408,7 @@ pre span:is(.red, .green) {
 }
 .controls span {
   color: var(--muted);
-  background: #edf1f2;
+  background: light-dark(#edf1f2, #25353d);
   border-radius: 6px;
   padding: 2px 7px;
   font-weight: 550;
@@ -421,7 +421,7 @@ pre span:is(.red, .green) {
 }
 select {
   font-size: 12px;
-  color: #354549;
+  color: light-dark(#354549, #d5e2e3);
   min-height: 32px;
   padding: 0 7px;
   max-width: 135px;
@@ -471,12 +471,12 @@ select {
 .detail {
   padding: 0 36px 24px 26px;
   line-height: 1.6;
-  color: #44545a;
+  color: light-dark(#44545a, #c4d3d6);
   overflow-wrap: anywhere;
 }
 .detail h4 {
   margin: 14px 0 4px;
-  color: #203235;
+  color: light-dark(#203235, #e7f2f1);
 }
 blockquote {
   border-left: 3px solid #91bdae;
@@ -487,14 +487,14 @@ blockquote {
 .loading,
 .alert,
 dialog {
-  background: white;
+  background: light-dark(white, #172328);
   border-radius: 10px;
   border: 1px solid var(--line);
   padding: 18px;
   margin-top: 14px;
 }
 .citation {
-  background: #fafcfc;
+  background: light-dark(#fafcfc, #111c21);
 }
 .citation small {
   margin-top: 14px;
@@ -504,7 +504,7 @@ dialog {
 }
 pre {
   overflow: auto;
-  background: #fff;
+  background: light-dark(#fff, #0e161b);
   border: 1px solid var(--line);
   font-size: 13px;
   line-height: 1.75;
@@ -537,8 +537,8 @@ footer,
   padding: 26px;
 }
 .alert {
-  color: #89420b;
-  background: #fff7e9;
+  color: light-dark(#89420b, #ffcb78);
+  background: light-dark(#fff7e9, #392f1e);
   margin-bottom: 14px;
   line-height: 1.6;
 }
@@ -762,6 +762,21 @@ dialog p + button {
     gap: 6px;
   }
   .filters svg {
+    display: none;
+  }
+}
+.theme {
+  width: 36px;
+  padding: 0;
+}
+@media (max-width: 400px) {
+  nav {
+    gap: 10px;
+  }
+  .brand {
+    font-size: 19px;
+  }
+  nav .plain svg {
     display: none;
   }
 }

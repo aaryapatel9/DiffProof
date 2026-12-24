@@ -7,6 +7,8 @@ import {
   GitPullRequest,
   LoaderCircle,
   LockKeyhole,
+  Moon,
+  Sun,
   X,
   FlaskConical,
 } from "lucide-react";
@@ -34,6 +36,20 @@ const stages: Record<string, string> = {
   finalizing: "Preparing report",
 };
 function App() {
+  const [dark, setDark] = useState(
+    () => document.documentElement.style.colorScheme === "dark",
+  );
+  const themeLabel = dark ? "Switch to light mode" : "Switch to dark mode";
+  function toggleTheme() {
+    const theme = dark ? "light" : "dark";
+    document.documentElement.style.colorScheme = theme;
+    setDark(!dark);
+    try {
+      localStorage.setItem("diffproof.theme", theme);
+    } catch {
+      // Browsers may disable persistent storage.
+    }
+  }
   const [url, setUrl] = useState("");
   const [report, setReport] = useState<Report>();
   const [job, setJob] = useState<Job>();
@@ -108,6 +124,14 @@ function App() {
           >
             GitHub <ExternalLink size={14} />
           </a>
+          <button
+            className="theme"
+            title={themeLabel}
+            aria-label={themeLabel}
+            onClick={toggleTheme}
+          >
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
         </nav>
       </header>
       <main className="wrap">
