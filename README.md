@@ -185,3 +185,10 @@ Lexical retrieval can miss relevant evidence. The validator checks selected IDs
 and evidence types, but a valid citation can still be misinterpreted. Missing
 benchmarks leave numeric performance improvements unverified. Provider errors
 are counted separately from verdicts. Token counts reflect reported usage only.
+
+## Evaluation
+
+From `backend`, run `uv run --locked --extra dev python -m evals.run --mode offline`
+to replay eight synthetic PRs and two extraction cases without an API key.
+See [evaluation methods and results](docs/EVALUATION.md) for the live comparison,
+the missed claim and the limits of the provisional labels.

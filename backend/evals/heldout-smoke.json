@@ -1,0 +1,476 @@
+{
+  "mode": "live",
+  "date": "2026-12-24T08:00:11.343743+00:00",
+  "dataset": "v1",
+  "labels": "provisional",
+  "split": "heldout",
+  "model": "openai/gpt-oss-20b",
+  "temperature": 0,
+  "prompts": [
+    "extract_v4",
+    "verify_v4",
+    "direct_v1"
+  ],
+  "request_cap": 6,
+  "usage": {
+    "requests": 3,
+    "input_tokens": 1767,
+    "output_tokens": 522,
+    "rate_limits": 0,
+    "wait_seconds": 0.0,
+    "errors": []
+  },
+  "skipped": [],
+  "latency_seconds": {
+    "p50": 1.922,
+    "p95": 1.922,
+    "n": 1
+  },
+  "raw_quote_counts": {
+    "valid": 3,
+    "total": 3
+  },
+  "scores": {
+    "pipeline": {
+      "extraction": {
+        "precision": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "recall": {
+          "numerator": 3,
+          "denominator": 4,
+          "value": 0.75
+        },
+        "f1": {
+          "numerator": 6,
+          "denominator": 7,
+          "value": 0.8571
+        },
+        "quote_validity": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "missed": [
+          [
+            "session",
+            "The implementation is beautiful"
+          ]
+        ],
+        "unmatched": []
+      },
+      "matched_only": {
+        "accuracy": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "macro_f1": 0.75,
+        "confusion": {
+          "SUPPORTED": {
+            "SUPPORTED": 1,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "CONTRADICTED": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 1,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "INSUFFICIENT_EVIDENCE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 1,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "NOT_VERIFIABLE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          }
+        },
+        "unsupported_confidence": {
+          "numerator": 0,
+          "denominator": 1,
+          "value": 0.0
+        },
+        "abstentions": 1,
+        "verification_errors": 0
+      },
+      "end_to_end": {
+        "accuracy": {
+          "numerator": 3,
+          "denominator": 4,
+          "value": 0.75
+        },
+        "macro_f1": 0.75,
+        "confusion": {
+          "SUPPORTED": {
+            "SUPPORTED": 1,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "CONTRADICTED": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 1,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "INSUFFICIENT_EVIDENCE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 1,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "NOT_VERIFIABLE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 1
+          }
+        },
+        "unsupported_confidence": {
+          "numerator": 0,
+          "denominator": 2,
+          "value": 0.0
+        },
+        "abstentions": 1,
+        "verification_errors": 0
+      },
+      "citation_validity": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      },
+      "citation_precision": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      },
+      "evidence_recall": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      }
+    },
+    "baseline": {
+      "extraction": {
+        "precision": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "recall": {
+          "numerator": 3,
+          "denominator": 4,
+          "value": 0.75
+        },
+        "f1": {
+          "numerator": 6,
+          "denominator": 7,
+          "value": 0.8571
+        },
+        "quote_validity": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "missed": [
+          [
+            "session",
+            "The implementation is beautiful"
+          ]
+        ],
+        "unmatched": []
+      },
+      "matched_only": {
+        "accuracy": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0
+        },
+        "macro_f1": 0.75,
+        "confusion": {
+          "SUPPORTED": {
+            "SUPPORTED": 1,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "CONTRADICTED": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 1,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "INSUFFICIENT_EVIDENCE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 1,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "NOT_VERIFIABLE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          }
+        },
+        "unsupported_confidence": {
+          "numerator": 0,
+          "denominator": 1,
+          "value": 0.0
+        },
+        "abstentions": 1,
+        "verification_errors": 0
+      },
+      "end_to_end": {
+        "accuracy": {
+          "numerator": 3,
+          "denominator": 4,
+          "value": 0.75
+        },
+        "macro_f1": 0.75,
+        "confusion": {
+          "SUPPORTED": {
+            "SUPPORTED": 1,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "CONTRADICTED": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 1,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "INSUFFICIENT_EVIDENCE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 1,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 0
+          },
+          "NOT_VERIFIABLE": {
+            "SUPPORTED": 0,
+            "CONTRADICTED": 0,
+            "INSUFFICIENT_EVIDENCE": 0,
+            "NOT_VERIFIABLE": 0,
+            "ERROR": 0,
+            "MISSED": 1
+          }
+        },
+        "unsupported_confidence": {
+          "numerator": 0,
+          "denominator": 2,
+          "value": 0.0
+        },
+        "abstentions": 1,
+        "verification_errors": 0
+      },
+      "citation_validity": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      },
+      "citation_precision": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      },
+      "evidence_recall": {
+        "numerator": 2,
+        "denominator": 2,
+        "value": 1.0
+      }
+    }
+  },
+  "records": [
+    {
+      "id": "session",
+      "snapshot_id": "cdbb632cfc063bb34e478409d85a3b965bc72edba815f97783936c1e49b3a8e6",
+      "pr": {
+        "pr_url": "https://github.com/example/session/pull/1",
+        "title": "Maintenance",
+        "body": "Added an expiry check that returns true at the expiry time.\nAll CI checks passed.\nReduced latency by 40%.\nThe implementation is beautiful.",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "changed_files": 1,
+        "author": null,
+        "state": "open",
+        "updated_at": "2026-01-01T00:00:00Z"
+      },
+      "ids": [
+        "E001",
+        "E002",
+        "E003",
+        "E004"
+      ],
+      "pipeline": [
+        {
+          "source_field": "body",
+          "source_quote": "Added an expiry check that returns true at the expiry time.",
+          "statement": "Added an expiry check that returns true at the expiry time.",
+          "category": "FUNCTIONALITY",
+          "id": "C001",
+          "source_offset": 0,
+          "method": "semantic",
+          "verification_status": "OK",
+          "verdict": "SUPPORTED",
+          "reason": "The diff shows a new function `expired(now, expiry)` that returns `now >= expiry`, which evaluates to true when the current time equals or exceeds the expiry time, matching the claim.",
+          "evidence_ids": [
+            "E003"
+          ],
+          "limitations": [],
+          "recommended_action": null
+        },
+        {
+          "source_field": "body",
+          "source_quote": "All CI checks passed.",
+          "statement": "All CI checks passed.",
+          "category": "CI",
+          "id": "C002",
+          "source_offset": 60,
+          "method": "rule",
+          "verification_status": "OK",
+          "verdict": "CONTRADICTED",
+          "reason": "An observed check did not pass on this commit.",
+          "evidence_ids": [
+            "E004"
+          ],
+          "limitations": [],
+          "recommended_action": null
+        },
+        {
+          "source_field": "body",
+          "source_quote": "Reduced latency by 40%.",
+          "statement": "Reduced latency by 40%.",
+          "category": "PERFORMANCE",
+          "id": "C003",
+          "source_offset": 82,
+          "method": "semantic",
+          "verification_status": "OK",
+          "verdict": "INSUFFICIENT_EVIDENCE",
+          "reason": "Comparable benchmark measurements were not collected.",
+          "evidence_ids": [],
+          "limitations": [
+            "Comparable benchmark measurements were not collected."
+          ],
+          "recommended_action": null
+        }
+      ],
+      "baseline": [
+        {
+          "id": "C001",
+          "statement": "Added an expiry check that returns true at the expiry time.",
+          "source_quote": "Added an expiry check that returns true at the expiry time.",
+          "source_field": "body",
+          "source_offset": 0,
+          "category": "FUNCTIONALITY",
+          "verdict": "SUPPORTED",
+          "evidence_ids": [
+            "E003"
+          ]
+        },
+        {
+          "id": "C002",
+          "statement": "All CI checks passed.",
+          "source_quote": "All CI checks passed.",
+          "source_field": "body",
+          "source_offset": 60,
+          "category": "CI",
+          "verdict": "CONTRADICTED",
+          "evidence_ids": [
+            "E004"
+          ]
+        },
+        {
+          "id": "C003",
+          "statement": "Reduced latency by 40%.",
+          "source_quote": "Reduced latency by 40%.",
+          "source_field": "body",
+          "source_offset": 82,
+          "category": "PERFORMANCE",
+          "verdict": "INSUFFICIENT_EVIDENCE",
+          "evidence_ids": []
+        }
+      ],
+      "raw_extraction": [
+        {
+          "source_field": "body",
+          "source_quote": "Added an expiry check that returns true at the expiry time.",
+          "statement": "Added an expiry check that returns true at the expiry time.",
+          "category": "FUNCTIONALITY"
+        },
+        {
+          "source_field": "body",
+          "source_quote": "All CI checks passed.",
+          "statement": "All CI checks passed.",
+          "category": "CI"
+        },
+        {
+          "source_field": "body",
+          "source_quote": "Reduced latency by 40%.",
+          "statement": "Reduced latency by 40%.",
+          "category": "PERFORMANCE"
+        }
+      ],
+      "warnings": [],
+      "failures": [],
+      "pipeline_usage": {
+        "requests": 2,
+        "input_tokens": 1164,
+        "output_tokens": 351,
+        "rate_limits": 0,
+        "wait_seconds": 0.0,
+        "errors": []
+      },
+      "cumulative_usage": {
+        "requests": 3,
+        "input_tokens": 1767,
+        "output_tokens": 522,
+        "rate_limits": 0,
+        "wait_seconds": 0.0,
+        "errors": []
+      },
+      "pipeline_seconds": 1.422,
+      "baseline_incremental_seconds": 0.5,
+      "total_seconds": 1.922
+    }
+  ]
+}

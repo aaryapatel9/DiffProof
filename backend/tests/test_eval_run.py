@@ -1,5 +1,6 @@
 import asyncio
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -7,8 +8,27 @@ import pytest
 from app.config import Settings
 from app.groq import ProviderError
 from app.schemas import Extraction
-from evals.dataset import load
+from evals.dataset import VERSION, load, replay
 from evals.run import LimitedGroq, compare, offline
+from evals.scoring import score
+
+
+def test_saved_live_scores_reproduce_without_api_calls():
+    path = Path(__file__).parents[1] / "evals" / "heldout-smoke.json"
+    saved = json.loads(path.read_text(encoding="utf8"))
+    assert saved["dataset"] == VERSION
+    assert saved["usage"]["requests"] <= saved["request_cap"]
+    cases = {c["id"]: c for c in load("inputs")}
+    labels = load("labels")
+    rows = saved["records"]
+    for row in rows:
+        case = cases[row["id"]]
+        assert case["split"] == saved["split"]
+        snapshot = asyncio.run(replay(case))
+        assert snapshot["snapshot_id"] == row["snapshot_id"]
+    for mode in ("pipeline", "baseline"):
+        records = [{**r, "labels": labels[r["id"]], "claims": r[mode]} for r in rows]
+        assert score(records) == saved["scores"][mode]
 
 
 def test_offline_no_model_scores():
