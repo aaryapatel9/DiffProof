@@ -60,7 +60,13 @@ function Citation({ item }: { item: Evidence }) {
       </div>
       {item.excerpt && (
         <>
-          <small>{item.kind==="TEST_INVENTORY"?"Static test cases by source line":item.kind==="SOURCE_CONTEXT"?"Verified source context · − Before · + After":"− Before · + After"}</small>
+          <small>
+            {item.kind === "TEST_INVENTORY"
+              ? "Static test cases by source line"
+              : item.kind === "SOURCE_CONTEXT"
+                ? "Verified source context · − Before · + After"
+                : "− Before · + After"}
+          </small>
           <pre>
             {item.excerpt.split("\n").map((line, i) => (
               <span
@@ -244,7 +250,13 @@ export default function ReportView({
               Retry failed claims
             </button>
           )}
-          {c.warnings.map(pretty).join(" · ")}{" "}
+          {c.warnings
+            .map((w) =>
+              w === "claim_limit_reached"
+                ? "Claim limit reached. Additional assertions may be missing from this report."
+                : pretty(w),
+            )
+            .join(" · ")}{" "}
           {r.summary.verification_errors > 0 && (
             <span>Verification errors · {r.summary.verification_errors}</span>
           )}
@@ -287,6 +299,18 @@ export default function ReportView({
               </summary>
               <div>
                 <b>Snapshot coverage</b>
+                {c.context_candidates != null && (
+                  <p>
+                    Files with verified source context · {c.context_files}/
+                    {c.context_candidates}
+                  </p>
+                )}
+                {!!r.second_pass?.length && (
+                  <p>
+                    Reviewed with additional evidence ·{" "}
+                    {r.second_pass.join(", ")}
+                  </p>
+                )}
                 <p>
                   Files · {c.files_retrieval || "Complete"}
                   <br />

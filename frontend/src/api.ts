@@ -26,12 +26,15 @@ export interface Evidence {
 export interface Report {
   id: string;
   synthetic: boolean;
+  second_pass?: string[];
   status: "completed" | "partial";
   snapshot_id: string;
   retrieved_at: string | null;
   pr: { title: string; pr_url?: string; state?: string; head_sha: string };
   coverage: {
     warnings: string[];
+    context_candidates?: number;
+    context_files?: number;
     files_reported?: number;
     files_retrieved?: number;
     patches_missing?: string[];

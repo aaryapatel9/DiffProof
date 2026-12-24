@@ -130,7 +130,9 @@ For live analysis, Groq receives the PR title, bounded description and up to thr
 selected evidence previews per semantic claim, including public code or check data.
 Only submit public material suitable for sharing with the provider.
 With default limits, a job makes one extraction request and up to three batches
-of four semantic decisions. Each request allows up to three attempts. Each batch
+of four semantic decisions. If time remains, up to four unresolved claims
+can share one additional ranking request and one verification request. Each
+request allows up to three attempts. Each batch
 shares up to 6,500 characters of code excerpts. Citations must belong to the
 specific claim's selection. The offline sample uses no keys.
 
@@ -157,6 +159,27 @@ to fetch new evidence. The retry record expires with the original job.
 The default per-file patch cap is 50,000 characters with a 300,000-character
 aggregate cap. Existing installations can update `MAX_PATCH_CHARS` in
 `backend/.env` and restart FastAPI. The model receives selected sections only.
+
+### How evidence is selected
+
+DiffProof ranks changed code, test files and documentation according to claim
+category. For up to three modified source files it can read the GitHub head blob
+(up to 200 KB each), check the patch against it and include nearby source lines.
+Removed lines come from the patch. These local comparisons cannot reconstruct
+every historical behavior. Coverage records the eligible and available file counts.
+
+For unresolved claims, the model can rank short previews of previously unseen
+sections. The verifier then checks the selected evidence again with the same
+citation restrictions. A failed optional pass leaves the original decision intact.
+The report lists reconsidered claim IDs under `second_pass`.
+
+The static test counter parses complete, newly added JS/TS test files without
+running them. It counts direct `it` and `test` calls and literal array rows in
+`it.each` and `test.each`. It abstains on incomplete patches or unsupported
+test files and cannot establish runtime execution, coverage or effectiveness.
+Test totals and scope are separate claims. Independent preservation lists may
+also split into several claims. The 12-claim default remains in effect, so check
+the report for extraction limits when comparing runs.
 
 Lexical retrieval can miss relevant evidence. The validator checks selected IDs
 and evidence types, but a valid citation can still be misinterpreted. Missing

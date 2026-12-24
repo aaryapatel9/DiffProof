@@ -26,6 +26,33 @@ const empty: Report = {
   evidence: [],
   disclaimer: "Example",
 };
+test("claim caps and additional review are visible", () => {
+  render(
+    <ReportView
+      data={{
+        ...empty,
+        status: "partial",
+        second_pass: ["C002"],
+        coverage: {
+          ...empty.coverage,
+          context_candidates: 3,
+          context_files: 2,
+          warnings: ["claim_limit_reached"],
+        },
+      }}
+      run={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("alert").textContent).toContain(
+    "Additional assertions",
+  );
+  expect(
+    screen.getByText(/Files with verified source context/).textContent,
+  ).toContain("2/3");
+  expect(
+    screen.getByText(/Reviewed with additional evidence/).textContent,
+  ).toContain("C002");
+});
 test("empty report explains next step and can reanalyze the original URL", () => {
   const run = vi.fn();
   render(<ReportView data={empty} run={run} />);
