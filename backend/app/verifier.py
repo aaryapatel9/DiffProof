@@ -78,7 +78,7 @@ def validate_result(claim, selected, limits, result):
     if any(r.get("excerpt_truncated") or r.get("complete") is False for r in cited):
         return insufficient("The cited evidence is incomplete.")
     kinds = {r["kind"] for r in cited}
-    allowed = {"DIFF_HUNK"}
+    allowed = {"DIFF_HUNK", "SOURCE_CONTEXT"}
     if claim.category == "METRICS":
         allowed |= {"PR_METADATA", "FILE_STATS"}
     if not kinds <= allowed:

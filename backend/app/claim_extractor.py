@@ -68,7 +68,9 @@ def atomic(claim: Claim):
         parts = re.split(r",\s*(?:and )?|\s+and\s+", listing[2], flags=re.IGNORECASE)
         if all(
             1 <= len(p.split()) <= 6
-            and not re.search(r"\b(except|unless|not|only|without|if)\b", p, re.IGNORECASE)
+            and not re.search(
+                r"\b(except|unless|not|only|without|if)\b", p, re.IGNORECASE
+            )
             for p in parts
         ):
             for part in parts:

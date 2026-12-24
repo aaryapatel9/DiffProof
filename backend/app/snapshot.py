@@ -7,6 +7,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 
 from .config import Settings
+from .context import add_context
 from .diff_parser import parse_patch, sections
 from .github_client import GitHub, GitHubError
 from .schemas import PullRequestMetadata
@@ -136,6 +137,7 @@ async def collect(api):
     index_files(files, cfg, coverage, add, api.url + "/files")
     for item in inventory(files, coverage):
         add("TEST_INVENTORY", api.url + "/files", **item)
+    await add_context(api, files, coverage, add)
     seen = set()
     for run in sorted(checks, key=lambda r: r["id"]):
         if run["head_sha"] != head or run["id"] in seen:

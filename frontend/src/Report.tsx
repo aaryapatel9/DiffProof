@@ -60,7 +60,7 @@ function Citation({ item }: { item: Evidence }) {
       </div>
       {item.excerpt && (
         <>
-          <small>− Before · + After</small>
+          <small>{item.kind==="TEST_INVENTORY"?"Static test cases by source line":item.kind==="SOURCE_CONTEXT"?"Verified source context · − Before · + After":"− Before · + After"}</small>
           <pre>
             {item.excerpt.split("\n").map((line, i) => (
               <span

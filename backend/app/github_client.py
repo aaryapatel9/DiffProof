@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 
 import httpx
 
@@ -34,7 +35,9 @@ class GitHub:
         )
 
     async def get(self, path: str, **params):
-        if not path.startswith(("pulls/", "commits/")):
+        if not path.startswith(("pulls/", "commits/")) and not re.fullmatch(
+            r"git/blobs/[a-f0-9]{40}", path
+        ):
             raise ValueError("Unexpected GitHub resource")
         for attempt in range(3):
             delay = 0.25 * 2**attempt

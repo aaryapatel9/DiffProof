@@ -90,7 +90,7 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
         path = row.get("path", "")
         # Semantic verification accepts code for behavioral claims. CI and
         # exact file operations are handled separately by deterministic rules.
-        if kind != "DIFF_HUNK" and not (
+        if kind not in {"DIFF_HUNK", "SOURCE_CONTEXT"} and not (
             claim.category == "METRICS" and kind in {"FILE_STATS", "PR_METADATA"}
         ):
             continue
@@ -112,6 +112,19 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
                 continue
             if kind == "DIFF_HUNK":
                 score += 2
+            if kind == "SOURCE_CONTEXT" and query & {
+                "previously",
+                "before",
+                "preserved",
+                "unchanged",
+                "retained",
+                "existing",
+            }:
+                score += 8
+            if claim.category == "DOCUMENTATION" and path.lower().endswith(
+                (".md", ".rst", ".txt")
+            ):
+                score += 12
         is_test = bool(tokens(path) & {"test", "tests", "spec"})
         prefer_implementation = claim.category in {
             "BUG_FIX",
