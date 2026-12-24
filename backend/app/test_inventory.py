@@ -5,7 +5,9 @@ import re
 import tree_sitter_typescript as ts
 from tree_sitter import Language, Parser
 
-TEST_PATH = re.compile(r"(?:^|[./_-])(?:tests?|specs?|__tests__)(?:[./_-]|$)", re.IGNORECASE)
+TEST_PATH = re.compile(
+    r"(?:^|[./_-])(?:tests?|specs?|__tests__)(?:[./_-]|$)", re.IGNORECASE
+)
 COUNT = re.compile(
     r"(?i)^(?:this pr )?(?:added|adds|introduces?|introduced) (\d{1,6}) (?:(?:new|regression|unit|integration) )*tests?\b"
 )
@@ -14,7 +16,20 @@ COUNT = re.compile(
 def declarations(source: str):
     root = Parser(Language(ts.language_typescript())).parse(source.encode()).root_node
     if root.has_error:
-        return None
+        # The TS grammar can reject nested import types in call type arguments.
+        # Erase only that type argument, preserving runtime code and line offsets.
+        normalized = re.sub(
+            r"""<\s*typeof import\(["'][^"'\r\n]+["']\)\s*>(?=\()""", "", source
+        )
+        if normalized.count("\n") != source.count("\n") or normalized == source:
+            return None
+        root = (
+            Parser(Language(ts.language_typescript()))
+            .parse(normalized.encode())
+            .root_node
+        )
+        if root.has_error:
+            return None
     found = []
     stack = [root]
     while stack:

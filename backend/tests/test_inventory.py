@@ -4,6 +4,9 @@ from app.test_inventory import declarations, inventory
 
 
 def test_parameterized():
+    assert declarations('const m = f<typeof import("pkg")>();\nit("works",fn)') == [
+        (2, 1)
+    ]
     assert declarations(
         "// it('fake')\nit.each([{x:1}, {x:2}])('case',fn);\ntest('other',fn)"
     ) == [(2, 2), (3, 1)]
