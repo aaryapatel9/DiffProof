@@ -78,6 +78,30 @@ def preview(row: dict) -> dict:
 
 def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
     query = tokens(claim.statement)
+    preserve = bool(
+        query & {"preserved", "preserves", "unchanged", "retained", "existing"}
+    )
+    aliases = {
+        "organization": "org",
+        "repository": "repo",
+        "configuration": "config",
+        "authentication": "auth",
+        "database": "db",
+        "request": "req",
+        "response": "res",
+    }
+    query.update(short for word, short in aliases.items() if word in query)
+    specific = query - {
+        "filter",
+        "filtering",
+        "preserved",
+        "preserves",
+        "unchanged",
+        "retained",
+        "existing",
+        "before",
+        "after",
+    }
     words = re.findall(r"[a-z]{3,}", claim.statement.lower())
     phrases = {
         a + b.rstrip("s")
@@ -103,7 +127,16 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
             identifiers = re.sub(
                 "[^a-z]+", " ", row.get("excerpt", "")[:2000].lower().replace("_", "")
             )
-            score += 10 * sum(phrase in identifiers for phrase in phrases)
+            score += 22 * sum(phrase in identifiers for phrase in phrases)
+            if preserve:
+                matches = specific & tokens(row.get("excerpt", ""))
+                if not matches:
+                    continue
+                score += 12 * len(matches)
+            if "previously" in query and any(
+                line.startswith("-") for line in row.get("excerpt", "").splitlines()
+            ):
+                score += 12
             if path and path in claim.statement:
                 score += 6
             if tokens(path) & {"test", "tests", "spec"}:
@@ -120,7 +153,7 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
                 "retained",
                 "existing",
             }:
-                score += 8
+                score += 2
             if claim.category == "DOCUMENTATION" and path.lower().endswith(
                 (".md", ".rst", ".txt")
             ):
@@ -138,7 +171,16 @@ def retrieve(claim: Claim, snapshot: dict) -> list[dict]:
         )
         ranked.append(((secondary, -score), row["id"], row))
     selected = {}
-    for _, key, row in sorted(ranked, key=lambda item: item[:2]):
+    ordered = sorted(ranked, key=lambda item: item[:2])
+    if preserve and ordered:
+        tests = [
+            r
+            for r in ordered
+            if tokens(r[2].get("path", "")) & {"test", "tests", "spec"}
+        ]
+        if tests:
+            ordered.insert(1, tests[0])
+    for _, key, row in ordered:
         if key not in selected:
             selected[key] = preview(row)
         if len(selected) == 6:

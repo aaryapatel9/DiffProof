@@ -112,3 +112,30 @@ def test_unproven_totals_and_compounds(statement):
         verify(claim(statement), [{"id": "E001", "kind": "DIFF_HUNK"}], {}, Fake())
     )
     assert result.verdict == Verdict.INSUFFICIENT_EVIDENCE
+
+
+def test_preservation_ranks_subject_and_related_test():
+    rows = [
+        {
+            "kind": "DIFF_HUNK",
+            "id": "E001",
+            "path": "dates.ts",
+            "excerpt": "+filtering dates",
+        },
+        {
+            "kind": "DIFF_HUNK",
+            "id": "E002",
+            "path": "scope.ts",
+            "excerpt": "+scope({org})",
+        },
+        {
+            "kind": "DIFF_HUNK",
+            "id": "E003",
+            "path": "scope.test.ts",
+            "excerpt": "+test('organization access')",
+        },
+    ]
+    assert [
+        r["id"]
+        for r in retrieve(claim("Preserved organization filtering"), {"evidence": rows})
+    ] == ["E002", "E003"]

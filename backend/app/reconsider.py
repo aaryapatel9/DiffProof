@@ -4,7 +4,7 @@ import asyncio
 from time import monotonic
 
 from .groq import ProviderError
-from .retrieval import preview
+from .retrieval import preview, tokens
 from .schemas import Contract, Verdict, Verification
 from .verifier import batches, verify_group
 
@@ -48,7 +48,14 @@ async def reconsider(snapshot, work, seen, results, provider, progress):
             row = preview(available[key])
             if row.get("excerpt_truncated"):
                 continue
-            pool[key] = row.get("path", "")[:80] + " " + row["excerpt"][:215]
+            if key not in pool:
+                query = tokens(claim.statement)
+                lines = sorted(
+                    row["excerpt"].splitlines(),
+                    key=lambda line: len(query & tokens(line)),
+                    reverse=True,
+                )
+                pool[key] = row.get("path", "")[:80] + " " + " ".join(lines)[:215]
             candidates.append(key)
             if len(candidates) == 10:
                 break
