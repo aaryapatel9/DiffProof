@@ -38,6 +38,25 @@ def redact(value: str) -> str:
     return _SECRET.sub("[REDACTED]", value)
 
 
+def quote_offset(source: str, field: str, quote: str) -> int:
+    """Find an eligible occurrence in original text, preserving source offsets."""
+    if not quote.strip():
+        return -1
+    excluded = list(_SECRET.finditer(source))
+    if field == "body":
+        excluded.extend(_QUOTE.finditer(source))
+    for match in re.finditer(re.escape(quote), source):
+        if any(m.start() < match.end() and m.end() > match.start() for m in excluded):
+            continue
+        start = source.rfind("\n", 0, match.start()) + 1
+        if any(
+            _UNCHECKED.match(line) for line in source[start : match.end()].splitlines()
+        ):
+            continue
+        return match.start()
+    return -1
+
+
 class LocatedClaim(Claim):
     id: str
     source_offset: int
@@ -105,16 +124,13 @@ async def extract_claims(
     for claim in candidates:
         quote = claim.source_quote
         source = fields[claim.source_field]
-        offset = source.find(quote)
-        line = source[source.rfind("\n", 0, offset) + 1 :].partition("\n")[0]
+        offset = quote_offset(source, claim.source_field, quote)
         if (
             offset < 0
-            or not quote.strip()
             or not claim.statement.strip()
             or re.fullmatch(r"(?i)in the [\w -]+ group\.?", claim.statement.strip())
             or quote not in safe[claim.source_field]
             or _SECRET.search(claim.statement)
-            or _UNCHECKED.match(line)
         ):
             warnings.append("invalid_claim")
             continue

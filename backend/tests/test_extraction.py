@@ -52,6 +52,22 @@ def test_title_and_null_body():
     assert result.claims[0].source_offset == 0
 
 
+def test_repeated_quote_skips_upstream_text_and_unchecked_tasks():
+    for prefix in (
+        "> Added tests",
+        "- [ ] Added tests",
+        "<blockquote>Added tests</blockquote>",
+    ):
+        body = prefix + "\nAdded tests"
+        result = extract(body, Fake(claim("Added tests")))
+        assert result.claims[0].source_offset == body.rindex("Added tests")
+
+
+def test_multiline_quote_cannot_include_unchecked_task():
+    body = "Added tests\n- [ ] Run benchmarks"
+    assert not extract(body, Fake(claim(body))).claims
+
+
 def test_group_label_is_not_a_claim():
     result = extract("Update in the actions group", Fake(claim("in the actions group")))
     assert result.claims == []
