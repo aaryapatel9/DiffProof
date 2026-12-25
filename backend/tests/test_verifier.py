@@ -77,6 +77,35 @@ def test_grounded():
     assert result.verdict == Verdict.SUPPORTED
 
 
+@pytest.mark.parametrize(
+    "statement,assertion,expected",
+    [
+        (
+            "Tests that load() returns `False`",
+            "not load()",
+            Verdict.INSUFFICIENT_EVIDENCE,
+        ),
+        (
+            "Tests that load() returns False",
+            "load() == False",
+            Verdict.INSUFFICIENT_EVIDENCE,
+        ),
+        ("Tests that load() returns True", "load()", Verdict.INSUFFICIENT_EVIDENCE),
+        ("Tests that load() returns False", "load() is False", Verdict.SUPPORTED),
+        ("Tests that load() returns a falsy value", "not load()", Verdict.SUPPORTED),
+    ],
+)
+def test_exact_boolean_requires_more_than_truthiness(statement, assertion, expected):
+    item = {
+        "kind": "DIFF_HUNK",
+        "id": "E001",
+        "path": "test_config.py",
+        "excerpt": "+    assert " + assertion,
+    }
+    result = asyncio.run(verify(claim(statement, "TESTING"), [item], {}, Fake()))
+    assert result.verdict == expected
+
+
 def test_filter_claim_retrieves_changed_bounds_before_comment():
     rows = [
         {

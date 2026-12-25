@@ -105,6 +105,12 @@ def validate_result(claim, selected, limits, result):
             "A test change does not establish execution or measured coverage."
         )
     if result.verdict == Verdict.SUPPORTED:
+        if claim.category == "TESTING" and weak_boolean_assertion(
+            claim.statement, cited
+        ):
+            return insufficient(
+                "The cited Python assertions do not establish the exact boolean value. A truthiness check can also pass for other values."
+            )
         if re.search(
             r"(?i)\b(preserved|preserves|unchanged|retained)\b", claim.statement
         ) and not preservation_evidence(claim.statement, cited):
@@ -131,6 +137,24 @@ def validate_result(claim, selected, limits, result):
                 "This statement combines several preservation claims that need separate verification."
             )
     return result
+
+
+def weak_boolean_assertion(statement, cited):
+    """Python truth tests accept non-boolean values, including None and 0."""
+    match = re.search(r"\breturns?\s+`?(True|False)\b", statement)
+    if not match or not all((r.get("path") or "").endswith(".py") for r in cited):
+        return False
+    expected = match[1]
+    assertions = [
+        line[1:].strip()
+        for row in cited
+        for line in row.get("excerpt", "").splitlines()
+        if line.startswith("+") and line[1:].lstrip().startswith("assert ")
+    ]
+    return bool(assertions) and not any(
+        re.search(rf"^assert (?!not\s)(?:.+\s+is\s+{expected}\b|{expected}\s+is\s+)", a)
+        for a in assertions
+    )
 
 
 def preservation_evidence(statement, cited):
