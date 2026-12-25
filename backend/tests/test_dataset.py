@@ -1,7 +1,8 @@
 import asyncio
 from collections import Counter
 
-from app.schemas import Verdict
+from app.rules import check_claim
+from app.schemas import Claim, Verdict
 from evals.dataset import load, replay, validate
 
 
@@ -23,3 +24,27 @@ def test_fixture_integrity():
         assert "gold_" not in str(snapshot)
     assert len(labels) >= 8 and sum(counts.values()) >= 24
     assert all(counts[v.value] >= 5 for v in Verdict)
+
+
+def test_v1_reference_claims_agree_with_applicable_rules():
+    """Check rule outputs in isolation, without treating labels as extraction results."""
+    labels = load("labels")
+    checked = 0
+    for case in load("inputs"):
+        if case["id"] not in labels:
+            continue
+        snapshot = asyncio.run(replay(case))
+        for row in labels[case["id"]]:
+            claim = Claim(
+                source_field="body",
+                source_quote=row["source_quote"],
+                statement=row["gold_statement"],
+                category=row["category"],
+            )
+            decision = check_claim(claim, snapshot)
+            if decision is None:
+                continue
+            checked += 1
+            assert decision.verdict.value == row["gold_verdict"], claim.statement
+            assert decision.evidence_ids in row["gold_evidence_ids"], claim.statement
+    assert checked >= 11
