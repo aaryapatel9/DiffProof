@@ -104,6 +104,37 @@ function failure(reason: string) {
     "The provider could not verify this claim. Retry after checking the provider configuration."
   );
 }
+function coverageNotes(c: Report["coverage"]) {
+  const warnings: Record<string, string> = {
+    claim_limit_reached:
+      "Claim limit reached. Additional assertions may be missing from this report.",
+    invalid_claim:
+      "Some extracted claims could not be matched to eligible PR text.",
+    description_truncated: "Only part of the PR description was analyzed.",
+    source_redacted: "Potential credentials were removed before extraction.",
+  };
+  const notes = c.warnings.map((w) => warnings[w] || pretty(w));
+  for (const [label, state] of [
+    ["Changed files", c.files_retrieval],
+    ["CI checks", c.checks_retrieval],
+    ["Commit statuses", c.legacy_retrieval],
+  ]) {
+    if (state && state !== "complete" && state !== "empty")
+      notes.push(
+        label + " could not be fully retrieved (" + pretty(state) + ").",
+      );
+  }
+  const affected = new Set([
+    ...(c.patches_missing || []),
+    ...(c.patches_incomplete || []),
+    ...(c.patches_truncated || []),
+  ]);
+  if (affected.size)
+    notes.push(
+      `Missing or incomplete patches for ${affected.size} ${affected.size === 1 ? "file" : "files"}. Open snapshot coverage for paths.`,
+    );
+  return notes;
+}
 function ClaimRow({ claim, items }: { claim: Claim; items: Evidence[] }) {
   const [label, Icon, color] = statuses[claim.verdict || "ERROR"];
   return (
@@ -236,7 +267,10 @@ export default function ReportView({
       </div>
       {r.status === "partial" && (
         <div className="alert" role="alert">
-          Partial report · Some evidence or claims could not be processed.{" "}
+          <strong>Partial report</strong>
+          {coverageNotes(c).map((note) => (
+            <p key={note}>{note}</p>
+          ))}
           {[
             ...new Set(
               r.claims.filter((c) => !c.verdict).map((c) => failure(c.reason)),
@@ -250,13 +284,6 @@ export default function ReportView({
               Retry failed claims
             </button>
           )}
-          {c.warnings
-            .map((w) =>
-              w === "claim_limit_reached"
-                ? "Claim limit reached. Additional assertions may be missing from this report."
-                : pretty(w),
-            )
-            .join(" · ")}{" "}
           {r.summary.verification_errors > 0 && (
             <span>Verification errors · {r.summary.verification_errors}</span>
           )}
@@ -292,7 +319,8 @@ export default function ReportView({
             </div>
             <details className="coverage push">
               <summary>
-                {c.files_retrieved ?? 0}/{c.files_reported ?? "?"}{" "}
+                Snapshot coverage · {c.files_retrieved ?? 0}/
+                {c.files_reported ?? "?"}{" "}
                 {c.files_reported === 1 ? "file" : "files"} ·{" "}
                 {c.checks_retrieved ?? 0}{" "}
                 {c.checks_retrieved === 1 ? "check" : "checks"} <ChevronDown />

@@ -4,6 +4,28 @@ import { afterEach, expect, test, vi } from "vitest";
 import ReportView from "../src/Report";
 import type { Report } from "../src/api";
 afterEach(cleanup);
+test("partial reports explain retrieval failures and count unique affected paths", () => {
+  render(
+    <ReportView
+      data={{
+        ...empty,
+        status: "partial",
+        coverage: {
+          warnings: ["description_truncated"],
+          checks_retrieval: "GITHUB_RATE_LIMITED",
+          patches_missing: ["a.py"],
+          patches_incomplete: ["b.py"],
+          patches_truncated: ["b.py"],
+        },
+      }}
+      run={vi.fn()}
+    />,
+  );
+  const alert = screen.getByRole("alert").textContent;
+  expect(alert).toContain("part of the PR description");
+  expect(alert).toContain("CI checks could not be fully retrieved");
+  expect(alert).toContain("patches for 2 files");
+});
 const empty: Report = {
   id: "1",
   status: "completed",

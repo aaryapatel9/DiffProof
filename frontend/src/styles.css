@@ -290,6 +290,19 @@ h2 {
 .overview > .row {
   gap: 14px;
 }
+.overview > .row > div,
+.citation strong,
+.meta a,
+.meta span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.alert p {
+  margin-top: 4px;
+}
+.coverage summary {
+  flex-wrap: wrap;
+}
 .branch {
   width: 44px;
   height: 44px;
