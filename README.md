@@ -2,8 +2,9 @@
 
 Verify pull request claims against code changes, tests and CI evidence.
 
-DiffProof is a local developer tool in development for public GitHub pull requests.
-The goal is to show the original quote, relevant evidence and limitations for each claim.
+DiffProof runs locally on public GitHub pull requests. Expand a verdict to inspect
+the original quote, cited evidence and limitations. Try the five-claim sample
+without credentials or connect Groq for live analysis.
 
 | Verdict | Interpretation |
 | --- | --- |
@@ -15,14 +16,27 @@ The goal is to show the original quote, relevant evidence and limitations for ea
 For example, adding a regression test can support a claim that a test was added.
 Whether that test passed requires separate evidence.
 
-## Roadmap
+## Architecture
 
-1. Local FastAPI service, URL validation and offline sample
-2. Read-only GitHub snapshots and line-numbered diff parsing
-3. Claim extraction, rule checks and evidence retrieval
-4. Semantic verification, citation validation and analysis jobs
-5. React report and Markdown/JSON exports
-6. Evaluation against labeled examples and a live smoke test
+```mermaid
+flowchart TD
+  UI[React and TypeScript] -->|Submit PR URL| API[FastAPI job queue]
+  API --> GH[Read public GitHub metadata, patches and CI]
+  GH --> S[Check snapshot identity and number evidence]
+  S --> E[Groq extracts claims]
+  E --> Q[Locate original quotes]
+  Q --> R{Rule decides?}
+  R -->|Yes| J[Assemble report]
+  R -->|No| V[Retrieve evidence and verify claims]
+  V --> C[Validate citations and scope]
+  C --> J
+  J -->|Poll by job ID| UI
+  J --> D[Markdown and JSON downloads]
+```
+
+The offline sample uses a local snapshot and scripted provider. Read the
+[design decisions](DECISIONS.md) and [live PR checks](docs/EVALUATION.md#public-pr-checks)
+for the trade-offs behind these steps.
 
 Reports assist human review. They cannot establish full correctness or approve a merge.
 
@@ -41,11 +55,12 @@ Open [API docs](http://127.0.0.1:8000/docs) or [health](http://127.0.0.1:8000/ap
 No keys are needed. Optional local overrides belong in `backend/.env` using
 [`.env.example`](backend/.env.example) as a template.
 
+`uv run` selects the environment automatically. For manual activation after
+`uv sync`, use `.\.venv\Scripts\Activate.ps1` in PowerShell or
+`source .venv/bin/activate` in Bash or Zsh from the backend directory.
+
 [Sample metadata](http://127.0.0.1:8000/api/v1/sample) returns a fixed synthetic
-pull request. Its URL and commit hashes are illustrative. Phase 1 includes
-input validation and provider contracts. Phase 2 adds live collection through
-the CLI. Phase 3 adds model-assisted extraction and factual checks.
-Phase 4 exposes evidence-backed verification and downloadable reports through FastAPI.
+pull request. Its URL and commit hashes are illustrative.
 
 ## Run the React interface
 
@@ -70,7 +85,7 @@ and Google Chrome installed, run `node tests/browser.mjs` to check the offline
 UI and downloads. Adding `--live` also submits a public PR to Groq and can incur
 charges. Set `BROWSER_CHANNEL=msedge` in your environment to use Edge.
 
-Run lint with `uv run --locked --extra dev ruff check app tests` inside `backend`.
+Run lint with `uv run --locked --extra dev ruff check app tests evals` inside `backend`.
 
 ## Inspect a public pull request
 

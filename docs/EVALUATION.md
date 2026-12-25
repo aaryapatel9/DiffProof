@@ -87,3 +87,31 @@ benchmark, review each statement, quote, verdict, rationale and acceptable
 evidence set against the frozen inputs. Record human matches for paraphrases
 and duplicate claims. Preserve v1 and version any revisions separately.
 Keep the other three held-out cases out of prompt tuning.
+
+## Public PR checks
+
+Two FastAPI jobs used the GitHub and Groq integrations on December 25, 2026.
+The runner capped requests across retries. Two extraction calls were lost to
+a test adapter error. The corrected runs used two requests per PR, for six
+requests overall. Both returned complete reports. Downloaded JSON matched the
+job reports, and Markdown claim IDs and verdicts matched in order. No additional
+live synthetic benchmark was run.
+
+| Public PR and head | Live report | Review of the cited changes |
+| --- | --- | --- |
+| [Requests #7660](https://github.com/psf/requests/pull/7660) · `4b650316eeb7c1943dfc327a606d0ab38db360fb` | 1 supported | The action pin changed and the adjacent comments changed from v0.8.0 to v0.9.2. The mapping from hashes to release tags was not independently checked. |
+| [Flask #6136](https://github.com/pallets/flask/pull/6136) · `b8ad0eeeca19c20541533e29ee1d332b5955fd4d` | 2 supported | The added test checks a falsy return with silent mode enabled and expects an OSError with silent mode disabled. The first assertion allows other falsy values. |
+
+Replaying the three captured decisions through the updated validator offline
+changed the exact False claim to insufficient evidence. The two other decisions
+remained supported. This replay checks the validator only. It does not measure
+how a new model run would respond. Neither project’s code was executed.
+
+### Reference review
+
+The v1 review compared 32 draft labels with file metadata, patch lines and
+check states. There are nine supported, eight contradicted, eight insufficient
+and seven subjective claims. The [rule regression test](../backend/tests/test_dataset.py)
+uses the reference statements directly. All 11 applicable rule decisions and
+their evidence IDs agreed with the drafts. The other 21 require separate
+review. Independent human adjudication is pending for the full set.
